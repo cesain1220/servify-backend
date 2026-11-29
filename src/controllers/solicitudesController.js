@@ -193,6 +193,84 @@ const obtenerSolicitudPorId = async (req, res) => {
 };
 
 // ==========================================
+// CANCELACIÓN DE SOLICITUD POR EL CLIENTE (CON REPORTE AL ADMIN)
+// ==========================================
+
+const cancelarSolicitudCliente = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const cliente_id = req.usuario.id;
+        const razon = (req.body?.motivo && req.body.motivo.trim())
+            ? req.body.motivo.trim()
+            : 'Cancelada por el cliente';
+
+        const [[solicitud]] = await db.query(
+            'SELECT id, titulo, descripcion, estado, cliente_id FROM solicitudes WHERE id = ? AND cliente_id = ?',
+            [id, cliente_id]
+        );
+
+        if (!solicitud) {
+            return res.status(404).json({ ok: false, mensaje: 'Solicitud no encontrada o no pertenece a tu cuenta' });
+        }
+
+        const estadoActual = String(solicitud.estado || '').toLowerCase();
+        if (!['pendiente', 'directa'].includes(estadoActual)) {
+            return res.status(409).json({
+                ok: false,
+                mensaje: 'Solo puedes cancelar solicitudes que aún están pendientes'
+            });
+        }
+
+        const nuevaDescripcion = `${solicitud.descripcion || ''}\n\n[Cancelada por el cliente — Motivo: ${razon}]`.trim();
+
+        try {
+            await db.query(
+                'UPDATE solicitudes SET estado = ?, descripcion = ? WHERE id = ?',
+                ['cancelado', nuevaDescripcion, id]
+            );
+        } catch (enumErr) {
+            await db.query(
+                'UPDATE solicitudes SET estado = ?, descripcion = ? WHERE id = ?',
+                ['cancelada', nuevaDescripcion, id]
+            );
+        }
+
+        // Notificar a todos los administradores sobre la baja reportada por el cliente
+        try {
+            const [[cliente]] = await db.query('SELECT nombre FROM usuarios WHERE id = ?', [cliente_id]);
+            const [admins] = await db.query("SELECT id FROM usuarios WHERE LOWER(rol) = 'admin'");
+            const nombreCliente = cliente?.nombre || `Cliente #${cliente_id}`;
+
+            for (const adm of admins) {
+                await db.query(
+                    `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
+                     VALUES (?, ?, ?, 0, NOW())`,
+                    [
+                        adm.id,
+                        'Solicitud cancelada por cliente',
+                        `${nombreCliente} dio de baja la solicitud #${solicitud.id} ("${solicitud.titulo}"). Motivo: ${razon}`
+                    ]
+                );
+            }
+        } catch (notifErr) {
+            console.log('Aviso notificación admin cancelación:', notifErr.message);
+        }
+
+        return res.json({
+            ok: true,
+            mensaje: 'Solicitud cancelada y reportada al administrador'
+        });
+    } catch (error) {
+        console.error('Error al cancelar solicitud del cliente:', error);
+        return res.status(500).json({
+            ok: false,
+            mensaje: 'Error interno al cancelar la solicitud',
+            detalle: error.sqlMessage || error.message
+        });
+    }
+};
+
+// ==========================================
 // MÉTODOS: CONTRATACIÓN DIRECTA
 // ==========================================
 
@@ -560,6 +638,7 @@ module.exports = {
     obtenerSolicitudes,
     obtenerMisSolicitudes,
     obtenerSolicitudPorId,
+    cancelarSolicitudCliente,
     crearContratacionDirecta,
     obtenerContratacionesTecnico,
     responderContratacion,

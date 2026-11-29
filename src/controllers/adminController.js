@@ -195,6 +195,56 @@ exports.getDashboardBI = async (req, res) => {
       console.log('Aviso resenas BI:', revErr.message);
     }
 
+    // E2. Solicitudes dadas de baja / canceladas (por cliente o administración)
+    let solicitudesCanceladas = [];
+    try {
+      const [canceladasRows] = await db.query(`
+        SELECT 
+          s.id,
+          s.titulo,
+          s.descripcion,
+          s.estado,
+          s.creado_en,
+          u.nombre AS cliente_nombre,
+          COALESCE(c.nombre, 'General') AS categoria
+        FROM solicitudes s
+        JOIN usuarios u ON s.cliente_id = u.id
+        LEFT JOIN categorias c ON s.categoria_id = c.id
+        WHERE LOWER(s.estado) IN ('cancelado', 'cancelada')
+        ORDER BY s.id DESC
+        LIMIT 50
+      `);
+
+      solicitudesCanceladas = canceladasRows.map(s => {
+        const desc = String(s.descripcion || '');
+        let origen = 'Cancelada';
+        let motivo = 'Sin motivo especificado';
+
+        const matchCliente = desc.match(/\[Cancelada por el cliente — Motivo:\s*([^\]]+)\]/i);
+        const matchAdmin = desc.match(/\[Dada de baja por Administración — Motivo:\s*([^\]]+)\]/i);
+
+        if (matchCliente) {
+          origen = 'Cliente';
+          motivo = matchCliente[1].trim();
+        } else if (matchAdmin) {
+          origen = 'Administración';
+          motivo = matchAdmin[1].trim();
+        }
+
+        return {
+          id: Number(s.id),
+          titulo: s.titulo || 'Sin título',
+          cliente_nombre: s.cliente_nombre || 'Cliente',
+          categoria: s.categoria || 'General',
+          origen,
+          motivo,
+          creado_en: s.creado_en
+        };
+      });
+    } catch (cancelErr) {
+      console.log('Aviso canceladas BI:', cancelErr.message);
+    }
+
     // F. Directorio operativo de técnicos reales
     const [tecnicosRows] = await db.query(`
       SELECT 
@@ -280,6 +330,7 @@ exports.getDashboardBI = async (req, res) => {
         ticket_promedio: Number(c.ticket_promedio || 0)
       })),
       resenas_recientes: resenasRecientes,
+      solicitudes_canceladas: solicitudesCanceladas,
       tecnicos
     });
   } catch (error) {
@@ -492,4 +543,4 @@ exports.toggleBanUsuario = async (req, res) => {
       message: `Error al actualizar estado del usuario: ${error.message}`
     });
   }
-};
+};ss

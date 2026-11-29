@@ -304,7 +304,7 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-servify-navy flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-servify-teal"></span>
-                            1. Las 5 Métricas Vitales del Negocio
+1. Las 5 Métricas Vitales del Negocio
                         </h3>
                         <span id="kpiScopeHint" class="text-xs text-servify-muted font-medium">Lectura en vivo de servify_db</span>
                     </div>
@@ -408,7 +408,7 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-servify-navy flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-servify-gold"></span>
-                            2. Semáforo de Alertas (¿Qué requiere atención hoy?)
+2. Semáforo de Alertas (¿Qué requiere atención hoy?)
                         </h3>
                     </div>
 
@@ -459,7 +459,7 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-servify-navy flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-servify-navy"></span>
-                            3. Análisis Visual y Calidad Operativa
+3. Análisis Visual y Calidad Operativa
                         </h3>
                     </div>
 
@@ -494,6 +494,24 @@
                             </div>
                             <div id="donutCustomLegend" class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-200"></div>
                         </div>
+                    </div>
+
+                    <!-- BLOQUE: ÚLTIMAS BAJAS / SOLICITUDES CANCELADAS (2 RECIENTES + VER TODAS) -->
+                    <div class="mt-6 bg-white rounded-2xl p-6 border border-servify-border shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-red-100 text-red-700">Alertas de Cancelación</span>
+                                    <h4 class="font-display font-extrabold text-base text-servify-navy">Últimas Bajas de Solicitudes</h4>
+                                </div>
+                                <p id="cancelledSectionSub" class="text-xs text-servify-muted mt-0.5">Mostrando las 2 bajas más recientes reportadas por clientes o administración</p>
+                            </div>
+                            <button id="btnToggleAllCancelled" type="button" class="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-servify-navy hover:bg-servify-navyLight text-white text-xs font-bold transition cursor-pointer">
+                                Ver todas
+                            </button>
+                        </div>
+
+                        <div id="cancelledListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
                     </div>
 
                     <!-- BLOQUE: CALIDAD Y REPUTACIÓN -->
@@ -601,7 +619,7 @@
                         <div>
                             <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-servify-gold text-servify-navy">Moderación en Vivo</span>
                             <h3 class="font-display font-extrabold text-lg text-servify-navy mt-1">Peticiones y Solicitudes Publicadas</h3>
-                            <p class="text-xs text-servify-muted">Respeta el filtro de categoría lateral. Puedes dar de baja cualquier solicitud y notificar al cliente.</p>
+                            <p class="text-xs text-servify-muted">Respeta el filtro de categoría lateral. Puedes dar de baja cualquier solicitud y ver el motivo de cancelación.</p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2.5">
@@ -612,6 +630,10 @@
                                 <option value="completada">Completadas</option>
                                 <option value="cancelado">Dadas de baja / Canceladas</option>
                             </select>
+
+                            <button id="btnToggleAdminCancelledAll" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-servify-navy text-white text-xs font-bold cursor-pointer">
+                                Ver todas
+                            </button>
 
                             <div class="relative w-full sm:w-64">
                                 <input id="searchAdminSol" type="text" placeholder="Buscar título o cliente..." class="w-full pl-9 pr-3.5 py-2.5 text-xs bg-servify-bg border border-servify-border rounded-xl focus:outline-none focus:border-servify-navy">
@@ -668,6 +690,8 @@
         let biPayload = null;
         let adminUsersList = [];
         let adminSolicitudesList = [];
+        let showAllCancelledBI = false;
+        let showAllCancelledAdmin = false;
 
         let currentFilters = { category: 'ALL', plan: 'ALL', search: '' };
         let revenueChartInstance = null;
@@ -978,6 +1002,7 @@
             const tbody = document.getElementById('adminSolicitudesTableBody');
             const estadoFilter = document.getElementById('filterSolEstado').value;
             const search = document.getElementById('searchAdminSol').value.trim().toLowerCase();
+            const toggleCancelledBtn = document.getElementById('btnToggleAdminCancelledAll');
 
             const filtered = adminSolicitudesList.filter(s => {
                 const est = (s.estado || '').toLowerCase();
@@ -995,14 +1020,30 @@
                 return matchEst && matchSearch;
             });
 
-            if (!filtered.length) {
+            let displayList = filtered;
+            if (estadoFilter === 'cancelado' && filtered.length > 2) {
+                toggleCancelledBtn.classList.remove('hidden');
+                toggleCancelledBtn.textContent = showAllCancelledAdmin
+                    ? 'Ver solo últimas 2'
+                    : `Ver todas (${filtered.length})`;
+                if (!showAllCancelledAdmin) {
+                    displayList = filtered.slice(0, 2);
+                }
+            } else {
+                toggleCancelledBtn.classList.add('hidden');
+            }
+
+            if (!displayList.length) {
                 tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-servify-muted">No hay solicitudes con ese filtro.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filtered.map(s => {
+            tbody.innerHTML = displayList.map(s => {
                 const est = (s.estado || '').toLowerCase();
                 const isCancelled = ['cancelado', 'cancelada', 'rechazada'].includes(est);
+                const desc = String(s.descripcion || '');
+                const matchCliente = desc.match(/\[Cancelada por el cliente — Motivo:\s*([^\]]+)\]/i);
+                const matchAdmin = desc.match(/\[Dada de baja por Administración — Motivo:\s*([^\]]+)\]/i);
 
                 let estBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${escapeHtml(s.estado)}</span>`;
                 if (['en_proceso', 'aceptada', 'aceptado'].includes(est)) {
@@ -1013,6 +1054,10 @@
                     estBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Dada de baja</span>`;
                 }
 
+                const motivoTag = matchCliente
+                    ? `<span class="block text-[11px] font-semibold text-red-600 mt-0.5">Baja cliente: ${escapeHtml(matchCliente[1])}</span>`
+                    : (matchAdmin ? `<span class="block text-[11px] font-semibold text-red-600 mt-0.5">Baja admin: ${escapeHtml(matchAdmin[1])}</span>` : '');
+
                 const actionBtn = isCancelled
                     ? `<span class="text-xs font-semibold text-servify-muted">Cancelada</span>`
                     : `<button type="button" onclick="openAuditModal(${s.id}, '${escapeHtml(s.cliente_nombre)}', 'Publicación #${s.id}', '${escapeHtml(s.titulo)}')" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition cursor-pointer">Dar de baja</button>`;
@@ -1022,7 +1067,8 @@
                         <td class="py-3.5 px-5">
                             <span class="font-mono text-[11px] font-bold text-servify-muted block">SOL-${s.id}</span>
                             <span class="font-bold text-servify-navy block">${escapeHtml(s.titulo)}</span>
-                            <span class="text-xs text-servify-muted line-clamp-1">${escapeHtml(s.descripcion || '')}</span>
+                            <span class="text-xs text-servify-muted line-clamp-1">${escapeHtml(desc.split('[')[0].trim())}</span>
+                            ${motivoTag}
                         </td>
                         <td class="py-3.5 px-4 text-xs">
                             <span class="font-bold text-servify-navy block">${escapeHtml(s.cliente_nombre)}</span>
@@ -1213,6 +1259,59 @@
             }
         }
 
+        function renderCancelledRequests(canceladas) {
+            const filtradas = (canceladas || []).filter(c =>
+                currentFilters.category === 'ALL' ||
+                (c.categoria || '').toLowerCase() === currentFilters.category.toLowerCase()
+            );
+
+            const container = document.getElementById('cancelledListContainer');
+            const toggleBtn = document.getElementById('btnToggleAllCancelled');
+            const subLabel = document.getElementById('cancelledSectionSub');
+
+            if (filtradas.length <= 2) {
+                toggleBtn.classList.add('hidden');
+            } else {
+                toggleBtn.classList.remove('hidden');
+                toggleBtn.textContent = showAllCancelledBI
+                    ? 'Ver solo últimas 2'
+                    : `Ver todas (${filtradas.length})`;
+            }
+
+            subLabel.textContent = showAllCancelledBI
+                ? `Mostrando todas las bajas registradas (${filtradas.length})`
+                : 'Mostrando las 2 bajas más recientes reportadas por clientes o administración';
+
+            const visibles = showAllCancelledBI ? filtradas : filtradas.slice(0, 2);
+
+            if (!visibles.length) {
+                container.innerHTML = `
+                    <div class="col-span-full py-5 text-center text-xs text-servify-muted bg-servify-bg rounded-2xl border border-servify-border">
+                        No hay solicitudes dadas de baja ${currentFilters.category === 'ALL' ? 'recientemente' : `en ${currentFilters.category}`}.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = visibles.map(c => {
+                const origenBadge = c.origen === 'Cliente'
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800">Baja por Cliente</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-100 text-red-700">Baja por Admin</span>`;
+
+                return `
+                    <div class="rounded-2xl p-4 border border-red-200 bg-red-50/40 flex flex-col justify-between gap-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-extrabold text-servify-navy">SOL-${c.id} · ${escapeHtml(c.categoria)}</span>
+                            ${origenBadge}
+                        </div>
+                        <p class="text-sm font-bold text-servify-navy">${escapeHtml(c.titulo)}</p>
+                        <p class="text-xs text-red-700 font-medium leading-snug">Motivo: ${escapeHtml(c.motivo)}</p>
+                        <p class="text-[11px] text-servify-muted">Cliente: <strong class="text-servify-navy">${escapeHtml(c.cliente_nombre)}</strong></p>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderReviews(resenas) {
             const filtradas = resenas.filter(r =>
                 currentFilters.category === 'ALL' ||
@@ -1313,7 +1412,7 @@
 
         function updateDashboardUI() {
             if (!biPayload) return;
-            const { kpis, tecnicos, solicitudes_por_categoria = [], resenas_recientes = [] } = biPayload;
+            const { kpis, tecnicos, solicitudes_por_categoria = [], resenas_recientes = [], solicitudes_canceladas = [] } = biPayload;
 
             const isCatFiltered = currentFilters.category !== 'ALL';
             const isPlanFiltered = currentFilters.plan !== 'ALL';
@@ -1432,6 +1531,7 @@
                 : `Calificación promedio de <strong class="text-servify-navy">${avgRatingScope.toFixed(1)} ★</strong> sin reportes críticos pendientes.`;
 
             renderChartsFiltered(biPayload, techsByCatAndPlan, displayRevVip, displayRevStd);
+            renderCancelledRequests(solicitudes_canceladas);
             renderReviews(resenas_recientes);
 
             const filteredTable = techsByCatAndPlan.filter(t =>
@@ -1533,9 +1633,22 @@
                 if (activeModule === 'solicitudes') fetchAdminSolicitudes();
             });
 
+            document.getElementById('btnToggleAllCancelled').addEventListener('click', () => {
+                showAllCancelledBI = !showAllCancelledBI;
+                if (biPayload) renderCancelledRequests(biPayload.solicitudes_canceladas || []);
+            });
+
+            document.getElementById('btnToggleAdminCancelledAll').addEventListener('click', () => {
+                showAllCancelledAdmin = !showAllCancelledAdmin;
+                renderAdminSolicitudesTable();
+            });
+
             document.getElementById('filterUserRol').addEventListener('change', fetchAdminUsers);
             document.getElementById('searchAdminUser').addEventListener('input', fetchAdminUsers);
-            document.getElementById('filterSolEstado').addEventListener('change', renderAdminSolicitudesTable);
+            document.getElementById('filterSolEstado').addEventListener('change', () => {
+                showAllCancelledAdmin = false;
+                renderAdminSolicitudesTable();
+            });
             document.getElementById('searchAdminSol').addEventListener('input', renderAdminSolicitudesTable);
 
             document.getElementById('btnCloseAudit').addEventListener('click', () => document.getElementById('auditModal').classList.add('hidden'));

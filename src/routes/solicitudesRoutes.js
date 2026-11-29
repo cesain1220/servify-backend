@@ -6,6 +6,7 @@ const {
     obtenerSolicitudes,
     obtenerMisSolicitudes,
     obtenerSolicitudPorId,
+    cancelarSolicitudCliente,
     crearContratacionDirecta,
     obtenerContratacionesTecnico,
     responderContratacion,
@@ -40,6 +41,7 @@ router.post('/', authMiddleware, crearSolicitud);
 router.get('/', authMiddleware, obtenerSolicitudes);
 router.get('/mias', authMiddleware, obtenerMisSolicitudes);
 router.post('/:id/fotos', authMiddleware, recibirFotos, subirFotosSolicitud);
+router.put('/:id/cancelar', authMiddleware, cancelarSolicitudCliente);
 
 // Rutas de contrataciones directas
 router.post('/directas', authMiddleware, crearContratacionDirecta);
