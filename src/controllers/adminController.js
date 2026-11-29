@@ -543,4 +543,4 @@ exports.toggleBanUsuario = async (req, res) => {
       message: `Error al actualizar estado del usuario: ${error.message}`
     });
   }
-};ss
+};
