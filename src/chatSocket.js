@@ -10,7 +10,6 @@ const formatoDuracion = (seg) =>
     `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
 
 module.exports = (io) => {
-    // Autenticación al conectar
     io.use((socket, next) => {
         try {
             const token = socket.handshake.auth?.token;
@@ -18,19 +17,15 @@ module.exports = (io) => {
             socket.usuario = jwt.verify(token, process.env.JWT_SECRET || 'clave_secreta_servify');
             next();
         } catch (e) {
-            next(new Error('Token inválido'));
+            next(new Error('Token invalido'));
         }
     });
 
     io.on('connection', (socket) => {
         const yoId = socket.usuario.id;
-
-        // Sala personal: sirve para avisar llamadas en cualquier pantalla
         socket.join(`user:${yoId}`);
-
         const otroDe = (conv) => (conv.cliente_id === yoId ? conv.tecnico_id : conv.cliente_id);
 
-        // ---------- Entrar a la sala de una conversación ----------
         socket.on('unirse', async (conversacionId, ack) => {
             try {
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
@@ -42,16 +37,15 @@ module.exports = (io) => {
             }
         });
 
-        // ---------- Mensaje de texto ----------
         socket.on('enviar_mensaje', async ({ conversacionId, contenido } = {}, ack) => {
             try {
                 const texto = (contenido || '').trim();
-                if (!conversacionId || !texto) return ack?.({ ok: false, error: 'Mensaje vacío' });
+                if (!conversacionId || !texto) return ack?.({ ok: false, error: 'Mensaje vacio' });
                 if (texto.length > 2000) return ack?.({ ok: false, error: 'Mensaje demasiado largo' });
 
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
                 if (!conv) return ack?.({ ok: false, error: 'Sin acceso' });
-                if (conv.activa !== 1) return ack?.({ ok: false, error: 'La conversación está cerrada' });
+                if (conv.activa !== 1) return ack?.({ ok: false, error: 'La conversacion esta cerrada' });
 
                 const [r] = await db.query(
                     'INSERT INTO mensajes (conversacion_id, emisor_id, contenido) VALUES (?, ?, ?)',
@@ -67,22 +61,20 @@ module.exports = (io) => {
             }
         });
 
-        // ---------- Enviar oferta económica ----------
         socket.on('enviar_oferta', async (data = {}, ack) => {
             try {
                 const conversacionId = data.conversacion_id;
                 const monto = Number(data.monto);
 
                 if (!conversacionId || !(monto > 0) || monto > 1000000) {
-                    socket.emit('error_operacion', { mensaje: 'Monto no válido' });
-                    return ack?.({ ok: false, error: 'Monto no válido' });
+                    socket.emit('error_operacion', { mensaje: 'Monto no valido' });
+                    return ack?.({ ok: false, error: 'Monto no valido' });
                 }
 
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
                 if (!conv) return ack?.({ ok: false, error: 'Sin acceso' });
-                if (conv.activa !== 1) return ack?.({ ok: false, error: 'La conversación está cerrada' });
+                if (conv.activa !== 1) return ack?.({ ok: false, error: 'La conversacion esta cerrada' });
 
-                // Si ya hay un acuerdo cerrado, no se permiten más ofertas
                 const [[yaAcordado]] = await db.query(
                     `SELECT id FROM mensajes
                  WHERE conversacion_id = ? AND tipo = 'oferta' AND estado_oferta = 'aceptada' LIMIT 1`,
@@ -96,7 +88,6 @@ module.exports = (io) => {
                     return ack?.({ ok: false, error: 'Ya llegaron a un acuerdo' });
                 }
 
-                // Solo una oferta pendiente a la vez
                 await db.query(
                     `UPDATE mensajes SET estado_oferta = 'cancelada'
                      WHERE conversacion_id = ? AND estado_oferta = 'pendiente'`,
@@ -119,13 +110,12 @@ module.exports = (io) => {
             }
         });
 
-        // ---------- Responder oferta (aceptar / rechazar) ----------
         socket.on('responder_oferta', async (data = {}, ack) => {
             let conn;
             try {
                 const { mensaje_id, accion } = data;
                 if (!mensaje_id || !['aceptar', 'rechazar'].includes(accion)) {
-                    return ack?.({ ok: false, error: 'Datos no válidos' });
+                    return ack?.({ ok: false, error: 'Datos no validos' });
                 }
 
                 conn = await db.getConnection();
@@ -145,9 +135,9 @@ module.exports = (io) => {
                     [oferta.conversacion_id, yoId, yoId]
                 );
                 if (!conv) throw new Error('Sin acceso');
-                if (conv.activa !== 1) throw new Error('La conversación está cerrada');
+                if (conv.activa !== 1) throw new Error('La conversacion esta cerrada');
                 if (oferta.emisor_id === yoId) throw new Error('No puedes responder tu propia oferta');
-                if (oferta.estado_oferta !== 'pendiente') throw new Error('La oferta ya no está disponible');
+                if (oferta.estado_oferta !== 'pendiente') throw new Error('La oferta ya no esta disponible');
 
                 let textoSistema;
                 if (accion === 'aceptar') {
@@ -168,7 +158,7 @@ module.exports = (io) => {
                     textoSistema = `Acuerdo cerrado por $${Number(oferta.monto).toFixed(2)}`;
                 } else {
                     await conn.query(`UPDATE mensajes SET estado_oferta = 'rechazada' WHERE id = ?`, [oferta.id]);
-                    textoSistema = 'Se rechazó la propuesta económica.';
+                    textoSistema = 'Se rechazo la propuesta economica.';
                 }
 
                 const [sys] = await conn.query(
@@ -198,10 +188,6 @@ module.exports = (io) => {
             }
         });
 
-        // =====================================================
-        // LLAMADAS con registro en el chat
-        // =====================================================
-
         const registrarMensajeLlamada = async (conversacionId, emisorId, llamadaId, texto) => {
             const [r] = await db.query(
                 `INSERT INTO mensajes (conversacion_id, emisor_id, contenido, tipo, llamada_id)
@@ -225,7 +211,7 @@ module.exports = (io) => {
             const [[l]] = await db.query('SELECT duracion_seg FROM llamadas WHERE id = ?', [llamada.id]);
             const tipo = llamada.es_video ? 'Videollamada' : 'Llamada de voz';
             const textos = {
-                completada: `${tipo} · ${formatoDuracion(l.duracion_seg || 0)}`,
+                completada: `${tipo} \u00B7 ${formatoDuracion(l.duracion_seg || 0)}`,
                 rechazada: `${tipo} rechazada`,
                 cancelada: `${tipo} cancelada`,
                 perdida: `${tipo} perdida`
@@ -244,12 +230,11 @@ module.exports = (io) => {
             return l || null;
         };
 
-        // A inicia la llamada
         socket.on('llamar', async ({ conversacionId, esVideo } = {}, ack) => {
             try {
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
                 if (!conv) return ack?.({ ok: false, error: 'Sin acceso' });
-                if (conv.activa !== 1) return ack?.({ ok: false, error: 'Conversación cerrada' });
+                if (conv.activa !== 1) return ack?.({ ok: false, error: 'Conversacion cerrada' });
 
                 const vieja = await llamadaActiva(conversacionId);
                 if (vieja) await cerrarLlamada(vieja, 'perdida');
@@ -269,7 +254,6 @@ module.exports = (io) => {
                     llamadaId: r.insertId
                 });
 
-                // Si nadie contesta en 45 s, queda como perdida
                 setTimeout(async () => {
                     try {
                         const l = await llamadaActiva(conversacionId);
@@ -288,8 +272,6 @@ module.exports = (io) => {
             }
         });
 
-        // B acepta o rechaza
-        // B acepta o rechaza
         socket.on('responder_llamada', async ({ conversacionId, aceptar } = {}) => {
             try {
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
@@ -306,7 +288,6 @@ module.exports = (io) => {
                     await cerrarLlamada(l, 'rechazada');
                 }
 
-                // --- CORRECCIÓN: Avisar tanto al emisor como al receptor que la llamada fue respondida ---
                 const emisorId = l.emisor_id;
                 const receptorId = yoId;
 
@@ -319,13 +300,11 @@ module.exports = (io) => {
                     conversacionId,
                     aceptada: !!aceptar
                 });
-
             } catch (e) {
                 console.error('Error en responder_llamada:', e);
             }
         });
 
-        // A cuelga antes de que contesten
         socket.on('cancelar_llamada', async ({ conversacionId } = {}) => {
             try {
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
@@ -339,7 +318,6 @@ module.exports = (io) => {
             }
         });
 
-        // Cualquiera cuelga durante la llamada
         socket.on('finalizar_llamada', async ({ conversacionId } = {}) => {
             try {
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
