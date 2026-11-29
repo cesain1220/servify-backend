@@ -85,6 +85,49 @@ exports.actualizarPerfil = async (req, res) => {
     }
 };
 
+// PUT: Actualizar ubicación GPS del usuario (técnico o cliente)
+exports.actualizarUbicacion = async (req, res) => {
+    try {
+        const usuarioId = req.usuario.id;
+        const { latitud, longitud, direccion_texto } = req.body;
+
+        const lat = Number(latitud);
+        const lng = Number(longitud);
+
+        if (
+            latitud == null || longitud == null ||
+            Number.isNaN(lat) || Number.isNaN(lng) ||
+            lat < -90 || lat > 90 || lng < -180 || lng > 180
+        ) {
+            return res.status(400).json({ mensaje: 'Coordenadas de ubicación no válidas' });
+        }
+
+        await db.query(
+            `UPDATE usuarios 
+             SET latitud = ?, 
+                 longitud = ?, 
+                 direccion_texto = COALESCE(?, direccion_texto)
+             WHERE id = ?`,
+            [
+                lat,
+                lng,
+                direccion_texto ? String(direccion_texto).trim() : null,
+                usuarioId
+            ]
+        );
+
+        return res.status(200).json({
+            mensaje: 'Ubicación actualizada exitosamente',
+            latitud: lat,
+            longitud: lng,
+            direccion_texto: direccion_texto || null
+        });
+    } catch (error) {
+        console.error('Error al actualizar ubicación:', error);
+        return res.status(500).json({ mensaje: 'Error interno al guardar la ubicación' });
+    }
+};
+
 // OBTENER TODOS LOS PROFESIONALES (CONSULTA DINÁMICA CON CATEGORÍA Y ORDEN TRANSPARENTE)
 exports.getProfesionales = async (req, res) => {
     try {
@@ -223,7 +266,7 @@ exports.getUserProfile = async (req, res) => {
             }));
         } catch (e) {
             console.log('Aviso: no se pudieron leer las reseñas:', e.message);
-            }
+        }
 
         return res.json({
             id: Number(usuario.id),
@@ -353,13 +396,12 @@ exports.suscribirsePlan = async (req, res) => {
 
         const planTexto = (tipoPlan || "").toUpperCase();
 
-        // CORRECCIÓN AQUÍ: Permitimos que reconozca PRO, VIP o SEMANAL como planes activos (es_vip = 1)
+        // Permitimos que reconozca PRO, VIP o SEMANAL como planes activos (es_vip = 1)
         const esVip = (planTexto.includes("VIP") || planTexto.includes("PRO") || planTexto.includes("SEMANAL")) ? 1 : 0;
 
         const fechaInicio = new Date();
         const fechaFin = new Date();
 
-        // Si es semanal le podemos dar 7 días, o 30 si es mensual (opcional, por si quieres afinar la fecha fin)
         if (planTexto.includes("SEMANAL")) {
             fechaFin.setDate(fechaFin.getDate() + 7);
         } else {

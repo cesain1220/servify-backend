@@ -26,9 +26,9 @@ router.get('/:id/perfil-cliente', verificarToken, userController.getPerfilClient
 // Perfil propio
 router.get('/perfil', verificarToken, userController.obtenerPerfil);
 router.put('/perfil', verificarToken, userController.actualizarPerfil);
+router.put('/perfil/ubicacion', verificarToken, userController.actualizarUbicacion);
 router.delete('/perfil/eliminar', verificarToken, userController.eliminarCuenta);
 router.post('/perfil/foto', verificarToken, recibirFoto, userController.subirFotoPerfil);
-
 
 // Membresías / Suscripciones (DEBE IR ANTES DE /:id)
 router.post('/membresia/suscribir', verificarToken, userController.suscribirsePlan);
