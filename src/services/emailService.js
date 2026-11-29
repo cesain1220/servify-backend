@@ -1,16 +1,12 @@
 const { BrevoClient } = require('@getbrevo/brevo');
 
-// Se configura Brevo con la API key que está en el .env
 const brevo = new BrevoClient({
     apiKey: process.env.BREVO_API_KEY,
 });
 
-// Función que manda el correo de recuperación
 async function enviarCodigoRecuperacion(correoDestino, codigo) {
-    // Título del correo (entidades HTML para evitar problemas de encoding)
-    const subject = "C&oacute;digo de recuperaci&oacute;n - Servify";
+    const subject = "CÃ³digo de recuperaciÃ³n - Servify";
 
-    // Cuerpo del correo
     const htmlContent = `
         <div style="font-family: Arial, sans-serif; max-width: 450px; margin: auto; padding: 20px; border: 1px solid #E2E8F0; border-radius: 8px;">
             <h2 style="color: #238668; text-align: center;">Servify</h2>
@@ -25,16 +21,13 @@ async function enviarCodigoRecuperacion(correoDestino, codigo) {
         </div>
     `;
 
-    // Quien envía el correo (definido en .env)
     const sender = {
         name: "Soporte Servify",
         email: process.env.EMAIL_REMITENTE
     };
 
-    // Destinatario
     const to = [{ email: correoDestino }];
 
-    // Brevo hace el envío por internet
     return await brevo.transactionalEmails.sendTransacEmail({
         subject,
         htmlContent,
