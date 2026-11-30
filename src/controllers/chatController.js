@@ -53,6 +53,7 @@ const listarConversaciones = async (req, res) => {
     }
 };
 
+
 // Historial: solo lo posterior a lo que vacié
 const obtenerMensajes = async (req, res) => {
     try {
@@ -72,7 +73,14 @@ const obtenerMensajes = async (req, res) => {
              LIMIT 200`,
             [id, desde]
         );
-        return res.json({ activa: conv.activa === 1, mensajes });
+
+        const [[sol]] = await db.query(
+            'SELECT estado, monto_final FROM solicitudes WHERE id = ?',
+            [conv.solicitud_id]
+        );
+        const acuerdoCerrado = Boolean(sol && (sol.monto_final != null || sol.estado === 'en_proceso' || sol.estado === 'completada'));
+
+        return res.json({ activa: conv.activa === 1, acuerdoCerrado, mensajes });
     } catch (error) {
         return responderError(res, error, 'Error interno al obtener mensajes');
     }
