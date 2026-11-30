@@ -1,312 +1,449 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Servify BI — Centro de Control y Administración</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Servify BI — Centro de Control y Métricas</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Plus Jakarta Sans', 'sans-serif'] },
                     colors: {
                         servify: {
-                            navy: '#0B1F3A', navyDark: '#071529', navyLight: '#132E53',
-                            teal: '#34D1BF', sky: '#7DB7FF', gold: '#FFB300',
-                            goldLight: '#FFF8E1', bg: '#F2F5F9', border: '#E3E9F0', muted: '#6B7C93'
+                            navy: '#0B1F3A',
+                            navyDark: '#071529',
+                            navyLight: '#132E52',
+                            teal: '#34D1BF',
+                            tealDark: '#1FA898',
+                            amber: '#FFB300',
+                            bg: '#F4F7FA',
+                            surface: '#FFFFFF',
+                            text: '#102A43',
+                            muted: '#627D98',
+                            border: '#E2E8F0'
                         }
                     }
                 }
             }
-        }
+        };
     </script>
 </head>
-<body class="min-h-screen flex flex-col bg-servify-bg text-servify-navy antialiased">
-
-    <!-- MODAL LOGIN ADMIN -->
-    <div id="authModal" class="hidden fixed inset-0 z-50 bg-servify-navyDark/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-servify-border space-y-4">
-            <h2 class="font-display font-extrabold text-lg">Acceso Servify BI</h2>
-            <input id="inputApiBase" type="text" class="w-full px-3.5 py-2.5 text-xs bg-servify-bg border border-servify-border rounded-xl font-mono" placeholder="https://tu-api.onrender.com">
-            <input id="inputLoginEmail" type="email" class="w-full px-3.5 py-2.5 text-sm bg-servify-bg border border-servify-border rounded-xl" placeholder="admin@servify.com">
-            <input id="inputLoginPass" type="password" class="w-full px-3.5 py-2.5 text-sm bg-servify-bg border border-servify-border rounded-xl" placeholder="••••••••">
-            <p id="loginErrorMsg" class="hidden text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-xl"></p>
-            <button id="btnLoginBI" type="button" class="w-full py-3 rounded-xl bg-servify-navy text-white font-extrabold text-sm cursor-pointer">Conectar</button>
-        </div>
+<body class="bg-servify-bg text-servify-text antialiased selection:bg-servify-teal/30">
+    <!-- Toast de notificaciones -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-servify-navy text-white px-4 py-3 rounded-2xl shadow-xl border border-servify-teal/40 flex items-center gap-3 text-xs font-semibold">
+        <span class="w-2.5 h-2.5 rounded-full bg-servify-teal shrink-0"></span>
+        <span id="toastMessage">Listo</span>
     </div>
 
-    <!-- MODAL AUDITORÍA SOLICITUD -->
-    <div id="auditModal" class="hidden fixed inset-0 z-50 bg-servify-navyDark/75 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center">
-                <span class="px-2.5 py-1 text-[10px] font-extrabold uppercase rounded-lg bg-red-100 text-red-700">Moderación</span>
-                <button id="btnCloseAudit" type="button" class="font-bold text-sm cursor-pointer">✕</button>
-            </div>
-            <h3 id="auditModalTitle" class="font-display font-extrabold text-lg">Dar de baja</h3>
-            <p id="auditModalDesc" class="text-xs text-servify-muted"></p>
-            <textarea id="auditReasonInput" rows="3" class="w-full p-3 text-xs bg-servify-bg border border-servify-border rounded-xl" placeholder="Motivo de cancelación..."></textarea>
-            <div class="flex justify-end gap-2">
-                <button id="btnCancelAudit" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-servify-muted cursor-pointer">Cancelar</button>
-                <button id="btnConfirmAudit" type="button" class="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold cursor-pointer">Confirmar Baja</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL BAN USUARIO -->
-    <div id="banModal" class="hidden fixed inset-0 z-50 bg-servify-navyDark/75 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center">
-                <span id="banModalBadge" class="px-2.5 py-1 text-[10px] font-extrabold uppercase rounded-lg bg-red-100 text-red-700">Suspensión</span>
-                <button id="btnCloseBan" type="button" class="font-bold text-sm cursor-pointer">✕</button>
-            </div>
-            <h3 id="banModalTitle" class="font-display font-extrabold text-lg">Suspender Usuario</h3>
-            <p id="banModalDesc" class="text-xs text-servify-muted"></p>
-            <div id="banReasonWrapper">
-                <textarea id="banReasonInput" rows="3" class="w-full p-3 text-xs bg-servify-bg border border-servify-border rounded-xl" placeholder="Motivo del ban..."></textarea>
-            </div>
-            <div class="flex justify-end gap-2">
-                <button id="btnCancelBan" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-servify-muted cursor-pointer">Cancelar</button>
-                <button id="btnConfirmBan" type="button" class="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold cursor-pointer">Confirmar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL RESPUESTA BIDIRECCIONAL A REPORTE -->
-    <div id="reportReplyModal" class="hidden fixed inset-0 z-50 bg-servify-navyDark/75 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center">
-                <span class="px-2.5 py-1 text-[10px] font-extrabold uppercase rounded-lg bg-servify-navy text-servify-teal">Hilo de Reporte</span>
-                <button id="btnCloseReportReply" type="button" class="font-bold text-sm cursor-pointer">✕</button>
-            </div>
-            <div>
-                <h3 id="reportReplyTitle" class="font-display font-extrabold text-lg">Reporte</h3>
-                <p id="reportReplyMeta" class="text-xs text-servify-muted"></p>
-            </div>
-            <div id="reportThreadBox" class="max-h-60 overflow-y-auto space-y-2.5 p-3 bg-servify-bg rounded-2xl border border-servify-border"></div>
-            <textarea id="reportReplyInput" rows="2" class="w-full p-3 text-xs bg-servify-bg border border-servify-border rounded-xl" placeholder="Escribe la respuesta oficial..."></textarea>
-            <div class="flex justify-end gap-2">
-                <button id="btnCancelReportReply" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-servify-muted cursor-pointer">Cerrar</button>
-                <button id="btnSendReportReply" type="button" class="px-4 py-2.5 rounded-xl bg-servify-navy text-white text-xs font-extrabold cursor-pointer">Enviar Respuesta</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="flex flex-1 flex-col lg:flex-row">
-        <!-- BARRA LATERAL -->
-        <aside class="w-full lg:w-72 bg-servify-navy text-white flex flex-col justify-between shrink-0 shadow-2xl">
-            <div>
-                <div class="p-6 border-b border-white/10">
-                    <h1 class="font-display font-extrabold text-xl text-white">Servify</h1>
-                    <span class="text-xs text-servify-teal font-semibold">Admin & Business BI</span>
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        <!-- Sidebar -->
+        <aside class="w-full lg:w-64 bg-servify-navy text-white flex flex-col justify-between p-5 shrink-0">
+            <div class="space-y-6">
+                <div>
+                    <div class="text-xl font-black tracking-tight text-white">Servify</div>
+                    <div class="text-xs text-servify-teal font-semibold">Admin &amp; Business BI</div>
                 </div>
 
-                <div class="p-5 space-y-3">
-                    <label class="block text-xs text-slate-200 font-semibold">Categoría de Servicio</label>
-                    <select id="filterCategory" class="w-full bg-servify-navyLight border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white cursor-pointer">
+                <!-- Filtro global de Categoría -->
+                <div class="space-y-1.5">
+                    <label for="filterCategory" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        Categoría de Servicio
+                    </label>
+                    <select id="filterCategory" class="w-full bg-servify-navyLight border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-servify-teal">
                         <option value="ALL">Todas las Categorías</option>
                     </select>
+                </div>
 
-                    <label class="block text-xs text-slate-200 font-semibold">Tipo de Plan</label>
+                <!-- Filtro global de Tipo de Plan -->
+                <div class="space-y-1.5">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">Tipo de Plan</span>
                     <div class="grid grid-cols-3 gap-1.5 bg-servify-navyDark p-1 rounded-xl">
-                        <button type="button" data-plan="ALL" class="plan-btn active py-1.5 text-xs font-bold rounded-lg bg-servify-teal text-servify-navy cursor-pointer">Todos</button>
-                        <button type="button" data-plan="VIP" class="plan-btn py-1.5 text-xs font-semibold rounded-lg text-slate-300 cursor-pointer">★ VIP</button>
-                        <button type="button" data-plan="Estándar" class="plan-btn py-1.5 text-xs font-semibold rounded-lg text-slate-300 cursor-pointer">Estándar</button>
+                        <button type="button" data-plan="ALL" class="plan-btn py-1.5 rounded-lg text-xs font-bold bg-servify-teal text-servify-navy cursor-pointer">Todos</button>
+                        <button type="button" data-plan="VIP" class="plan-btn py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer">★ VIP</button>
+                        <button type="button" data-plan="Estándar" class="plan-btn py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer">Estándar</button>
                     </div>
-                    <button id="btnClearFilters" type="button" class="hidden w-full py-2 rounded-xl bg-servify-gold/20 text-servify-gold text-xs font-bold cursor-pointer">✕ Limpiar filtros</button>
                 </div>
 
-                <div class="mx-5 p-3 rounded-2xl bg-servify-navyLight border border-white/10 text-xs flex justify-between">
-                    <span class="text-servify-teal font-bold">● MySQL EN VIVO</span>
-                    <span id="lastSyncTime" class="font-mono">--:--:--</span>
+                <!-- Filtro por Trimestre -->
+                <div class="space-y-1.5">
+                    <label for="filterTrimestre" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        Trimestre (2026)
+                    </label>
+                    <select id="filterTrimestre" class="w-full bg-servify-navyLight border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-servify-teal">
+                        <option value="ALL">Todos los trimestres</option>
+                        <option value="Q1">Q1 · Ene – Mar</option>
+                        <option value="Q2">Q2 · Abr – Jun</option>
+                        <option value="Q3">Q3 · Jul – Sep</option>
+                        <option value="Q4">Q4 · Oct – Dic</option>
+                    </select>
                 </div>
 
-                <div class="p-5 mt-2 border-t border-white/10 space-y-2">
-                    <button type="button" data-nav="bi" class="nav-module-btn active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-servify-teal text-servify-navy font-extrabold text-xs cursor-pointer">
+                <!-- Estado conexión -->
+                <div class="bg-servify-navyDark/90 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                    <span class="inline-flex items-center gap-2 font-bold text-servify-teal">
+                        <span class="w-2 h-2 rounded-full bg-servify-teal animate-pulse"></span>
+                        MYSQL EN VIVO
+                    </span>
+                    <span id="lastSyncTime" class="font-mono text-[11px] text-slate-300">--:--:--</span>
+                </div>
+
+                <!-- Navegación de módulos -->
+                <nav class="space-y-2 pt-1">
+                    <button type="button" data-nav="bi" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-servify-teal text-servify-navy cursor-pointer transition">
                         <span>Dashboard BI y Métricas</span>
                     </button>
-                    <button type="button" data-nav="usuarios" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 text-slate-200 font-semibold text-xs cursor-pointer">
+                    <button type="button" data-nav="usuarios" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer transition">
                         <span>Usuarios y Baneos</span>
-                        <span id="badgeNavUsuarios" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-white/10">--</span>
+                        <span id="badgeNavUsuarios" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white">--</span>
                     </button>
-                    <button type="button" data-nav="solicitudes" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 text-slate-200 font-semibold text-xs cursor-pointer">
+                    <button type="button" data-nav="solicitudes" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer transition">
                         <span>Moderar Peticiones</span>
-                        <span id="badgeNavSolicitudes" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-white/10">--</span>
+                        <span id="badgeNavSolicitudes" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white">--</span>
                     </button>
-                    <button type="button" data-nav="reportes" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 text-slate-200 font-semibold text-xs cursor-pointer">
+                    <button type="button" data-nav="reportes" class="nav-module-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer transition">
                         <span>Reportes y Respuestas</span>
-                        <span id="badgeNavReportes" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-white/10">0</span>
+                        <span id="badgeNavReportes" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white">0</span>
                     </button>
-                </div>
+                </nav>
             </div>
 
-            <div class="p-5 border-t border-white/10">
-                <button id="btnLogoutBI" type="button" class="w-full py-2 rounded-xl bg-white/5 text-slate-300 text-[11px] font-semibold cursor-pointer">Cerrar sesión BI</button>
+            <div class="pt-6 space-y-2">
+                <button type="button" id="btnLogoutBI" class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 cursor-pointer transition">
+                    Cerrar sesión BI
+                </button>
             </div>
         </aside>
 
-        <!-- CONTENIDO PRINCIPAL -->
-        <main class="flex-1 flex flex-col min-w-0">
-            <header class="bg-white border-b border-servify-border px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-10">
-                <h2 id="mainHeaderTitle" class="font-display text-xl font-extrabold">Resultados y Métricas Clave de Servify</h2>
-                <div class="flex gap-2.5">
-                    <button id="btnRefreshData" type="button" class="px-3.5 py-2 rounded-xl bg-servify-bg border border-servify-border text-xs font-bold cursor-pointer">Actualizar Datos</button>
-                    <button id="btnExportCSV" type="button" class="px-4 py-2 rounded-xl bg-servify-navy text-white text-xs font-extrabold cursor-pointer">Descargar CSV</button>
+        <!-- Área Principal -->
+        <main class="flex-1 p-5 lg:p-8 space-y-6 max-w-[1440px] mx-auto w-full">
+            <!-- Header superior -->
+            <header class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 id="mainHeaderTitle" class="text-2xl lg:text-3xl font-extrabold text-servify-navy tracking-tight">
+                        Resultados y Métricas Clave de Servify
+                    </h1>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" id="btnClearFilters" class="hidden px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200 cursor-pointer">
+                        Limpiar filtros
+                    </button>
+                    <button type="button" id="btnRefreshData" class="px-4 py-2 rounded-xl bg-white border border-servify-border hover:bg-slate-50 text-xs font-bold text-servify-navy shadow-sm cursor-pointer">
+                        Actualizar Datos
+                    </button>
+                    <button type="button" id="btnExportCSV" class="px-4 py-2 rounded-xl bg-servify-navy hover:bg-servify-navyLight text-xs font-bold text-white shadow-sm cursor-pointer">
+                        Descargar CSV
+                    </button>
                 </div>
             </header>
 
-            <div id="toastBanner" class="hidden mx-6 mt-4 px-4 py-3 rounded-2xl bg-servify-navy text-white text-xs flex justify-between">
-                <span id="toastMessage">Listo</span>
-                <button onclick="document.getElementById('toastBanner').classList.add('hidden')" class="font-bold cursor-pointer">✕</button>
-            </div>
-
-            <!-- VISTA 1: BI -->
-            <div id="viewSectionBI" class="p-6 space-y-6 max-w-[1600px] w-full mx-auto">
+            <!-- SECCIÓN 1: DASHBOARD BI -->
+            <section id="viewSectionBI" class="space-y-6">
+                <!-- KPIs -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-                    <div class="bg-white rounded-2xl p-5 border border-servify-border">
-                        <span class="text-xs font-bold text-servify-muted">Dinero Recaudado</span>
-                        <div class="mt-2 font-display text-3xl font-extrabold" id="kpiIngresos">$0.00</div>
-                        <p id="kpiIngresosSub" class="text-xs text-servify-muted mt-2">Cargando...</p>
+                    <div class="bg-white rounded-2xl p-5 border border-servify-border shadow-sm">
+                        <div class="text-xs font-bold text-servify-muted">Dinero Recaudado</div>
+                        <div id="kpiIngresos" class="text-3xl font-black text-servify-navy mt-1">$0.00</div>
+                        <div id="kpiIngresosSub" class="text-xs text-servify-muted mt-2">VIP: $0.00 · Estándar: $0.00</div>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 border border-servify-border">
-                        <span class="text-xs font-bold text-servify-muted">Técnicos VIP Activos</span>
-                        <div class="mt-2 flex items-baseline gap-2"><span id="kpiTecnicosVip" class="font-display text-3xl font-extrabold">0</span><span id="kpiTotalTecnicos" class="text-xs font-bold text-servify-muted">de 0</span></div>
-                    </div>
-                    <div class="bg-white rounded-2xl p-5 border border-servify-border">
-                        <span class="text-xs font-bold text-servify-muted">Trabajos Solicitados</span>
-                        <div class="mt-2 font-display text-3xl font-extrabold" id="kpiSolicitudes">0</div>
-                        <p id="kpiSolicitudesSub" class="text-xs text-servify-muted mt-2">Cargando...</p>
-                    </div>
-                    <div class="bg-white rounded-2xl p-5 border border-servify-border">
-                        <span class="text-xs font-bold text-servify-muted">Usuarios en la App</span>
-                        <div class="mt-2 font-display text-3xl font-extrabold" id="kpiUsuariosTotales">0</div>
-                        <p id="kpiUsuariosSub" class="text-xs text-servify-muted mt-2">Cargando...</p>
-                    </div>
-                    <div class="bg-servify-navy text-white rounded-2xl p-5">
-                        <span class="text-xs font-bold text-slate-300">Recuperar Inversión</span>
-                        <div class="mt-2 flex items-baseline gap-2"><span id="kpiRoiPct" class="font-display text-3xl font-extrabold">0%</span><span id="kpiRoiAcumulado" class="text-xs text-servify-teal">($0.00)</span></div>
-                        <div class="w-full h-2 bg-white/15 rounded-full mt-3 overflow-hidden"><div id="kpiRoiBar" class="h-full bg-servify-teal" style="width:6%"></div></div>
-                    </div>
-                </div>
-
-                <!-- SEMÁFORO -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-white rounded-2xl p-4 border-l-4 border-l-red-500 border border-servify-border">
-                        <div class="flex justify-between"><span class="text-xs font-extrabold">Estado de Solicitudes</span><span id="alertTagPendientes" class="text-[10px] font-bold text-red-700">--</span></div>
-                        <p id="alertDescPendientes" class="text-xs text-servify-muted mt-1">Calculando...</p>
-                    </div>
-                    <div class="bg-white rounded-2xl p-4 border-l-4 border-l-servify-gold border border-servify-border">
-                        <div class="flex justify-between"><span class="text-xs font-extrabold">Conversión VIP</span><span id="alertTagVip" class="text-[10px] font-bold text-amber-800">--</span></div>
-                        <p id="alertDescVip" class="text-xs text-servify-muted mt-1">Calculando...</p>
-                    </div>
-                    <div class="bg-white rounded-2xl p-4 border-l-4 border-l-emerald-500 border border-servify-border">
-                        <div class="flex justify-between"><span class="text-xs font-extrabold">Calidad</span><span id="alertTagCalidad" class="text-[10px] font-bold text-emerald-700">5.0 ★</span></div>
-                        <p id="alertDescCalidad" class="text-xs text-servify-muted mt-1">Calculando...</p>
-                    </div>
-                </div>
-
-                <!-- GRÁFICOS -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-6 bg-white rounded-2xl p-6 border border-servify-border">
-                        <h4 id="revenueChartTitle" class="font-display font-extrabold text-base">¿Cuánto dinero entra por cada plan?</h4>
-                        <p id="revenueChartSub" class="text-xs text-servify-muted mb-4">VIP vs. Estándar</p>
-                        <div class="relative h-64"><canvas id="revenueChart"></canvas></div>
-                    </div>
-                    <div class="lg:col-span-6 bg-servify-navy text-white rounded-2xl p-6">
-                        <h4 id="donutChartTitle" class="font-display font-extrabold text-lg">Demanda por categoría</h4>
-                        <p id="donutChartSub" class="text-xs text-slate-300 mb-3">Pasa el cursor para ver ticket promedio</p>
-                        <div class="relative h-56"><canvas id="categoryDonutChart"></canvas></div>
-                        <div id="donutCustomLegend" class="mt-4 flex flex-wrap justify-center gap-3 text-xs"></div>
-                    </div>
-                </div>
-
-                <!-- ÚLTIMAS 2 BAJAS + VER TODAS -->
-                <div class="bg-white rounded-2xl p-6 border border-servify-border">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                        <div>
-                            <h4 class="font-display font-extrabold text-base">Últimas Bajas de Solicitudes</h4>
-                            <p id="cancelledSectionSub" class="text-xs text-servify-muted">Mostrando las 2 bajas más recientes</p>
+                    <div class="bg-white rounded-2xl p-5 border border-servify-border shadow-sm">
+                        <div class="text-xs font-bold text-servify-muted">Técnicos VIP Activos</div>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="kpiTecnicosVip" class="text-3xl font-black text-servify-navy">0</span>
+                            <span id="kpiTotalTecnicos" class="text-xs text-servify-muted">de 0 técnicos</span>
                         </div>
-                        <button id="btnToggleAllCancelled" type="button" class="px-3.5 py-1.5 rounded-xl bg-servify-navy text-white text-xs font-bold cursor-pointer">Ver todas</button>
                     </div>
-                    <div id="cancelledListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                    <div class="bg-white rounded-2xl p-5 border border-servify-border shadow-sm">
+                        <div class="text-xs font-bold text-servify-muted">Trabajos Solicitados</div>
+                        <div id="kpiSolicitudes" class="text-3xl font-black text-servify-navy mt-1">0</div>
+                        <div id="kpiSolicitudesSub" class="text-xs text-servify-muted mt-2">0 pendientes · 0 activas · 0 listas</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-servify-border shadow-sm">
+                        <div class="text-xs font-bold text-servify-muted">Usuarios en la App</div>
+                        <div id="kpiUsuariosTotales" class="text-3xl font-black text-servify-navy mt-1">0</div>
+                        <div id="kpiUsuariosSub" class="text-xs text-servify-muted mt-2">0 técnicos · 0 clientes</div>
+                    </div>
+                    <div class="bg-servify-navy text-white rounded-2xl p-5 shadow-sm">
+                        <div class="text-xs font-bold text-servify-teal">Recuperar Inversión</div>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="kpiRoiPct" class="text-3xl font-black">0.00%</span>
+                            <span id="kpiRoiAcumulado" class="text-xs text-slate-300">($0.00)</span>
+                        </div>
+                        <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden mt-3">
+                            <div id="kpiRoiBar" class="h-full bg-servify-teal rounded-full transition-all" style="width: 6%"></div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- RESEÑAS -->
-                <div class="bg-servify-navy text-white rounded-2xl p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h4 class="font-display font-extrabold text-lg">Calidad y reputación</h4>
-                        <span id="ratingBadgeHeader" class="px-3 py-1 rounded-full bg-white/10 text-servify-gold text-xs font-extrabold">Promedio: 5.0 ★</span>
+                <!-- Alertas rápidas -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl p-4 border border-servify-border flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-extrabold text-servify-navy">Estado de Solicitudes</div>
+                            <div id="alertDescPendientes" class="text-xs text-servify-muted mt-0.5">--</div>
+                        </div>
+                        <span id="alertTagPendientes" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">--</span>
                     </div>
-                    <div id="reviewsListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                    <div class="bg-white rounded-2xl p-4 border border-servify-border flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-extrabold text-servify-navy">Conversión VIP</div>
+                            <div id="alertDescVip" class="text-xs text-servify-muted mt-0.5">--</div>
+                        </div>
+                        <span id="alertTagVip" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800">--</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-servify-border flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-extrabold text-servify-navy">Calidad</div>
+                            <div id="alertDescCalidad" class="text-xs text-servify-muted mt-0.5">--</div>
+                        </div>
+                        <span id="alertTagCalidad" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">--</span>
+                    </div>
                 </div>
 
-                <!-- TABLA TÉCNICOS -->
-                <div class="bg-white rounded-2xl border border-servify-border overflow-hidden">
-                    <div class="p-5 border-b border-servify-border flex flex-wrap justify-between gap-3">
-                        <h4 class="font-display font-extrabold text-base">Lista de Técnicos</h4>
-                        <input id="searchTechnician" type="text" placeholder="Buscar técnico..." class="px-3.5 py-2 text-xs bg-servify-bg border border-servify-border rounded-xl">
+                <!-- Gráficas -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-servify-border shadow-sm">
+                        <h2 id="revenueChartTitle" class="text-lg font-extrabold text-servify-navy">¿Cuánto dinero entra por cada plan?</h2>
+                        <p id="revenueChartSub" class="text-xs text-servify-muted mb-4">Historial de suscripciones VIP vs. Estándar/Semanal</p>
+                        <div class="h-64">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-5 bg-servify-navy text-white rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h2 class="text-lg font-extrabold">Demanda por categoría</h2>
+                            <p class="text-xs text-slate-300 mb-3">Pasa el cursor para ver ticket promedio</p>
+                            <div class="h-48">
+                                <canvas id="categoryDonutChart"></canvas>
+                            </div>
+                        </div>
+                        <div id="donutCustomLegend" class="flex flex-wrap gap-3 text-xs text-slate-200 pt-3"></div>
+                    </div>
+                </div>
+
+                <!-- Bajas recientes -->
+                <div class="bg-white rounded-2xl p-6 border border-servify-border shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-servify-navy">Solicitudes Dadas de Baja</h2>
+                            <p id="cancelledSectionSub" class="text-xs text-servify-muted"></p>
+                        </div>
+                        <button type="button" id="btnToggleAllCancelled" class="hidden px-3 py-1.5 rounded-xl bg-servify-bg border border-servify-border text-xs font-bold text-servify-navy cursor-pointer"></button>
+                    </div>
+                    <div id="cancelledListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- Reseñas recientes -->
+                <div class="bg-servify-navy text-white rounded-2xl p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-extrabold">Reseñas Recientes</h2>
+                        <span id="ratingBadgeHeader" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/20 text-amber-300">-- ★</span>
+                    </div>
+                    <div id="reviewsListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- Tabla de Técnicos -->
+                <div class="bg-white rounded-2xl border border-servify-border shadow-sm overflow-hidden">
+                    <div class="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-servify-border">
+                        <h2 class="text-lg font-extrabold text-servify-navy">Rendimiento de Técnicos</h2>
+                        <input id="searchTechnician" type="text" placeholder="Buscar técnico o categoría..." class="bg-servify-bg border border-servify-border rounded-xl px-3.5 py-2 text-xs font-medium text-servify-text w-full sm:w-64" />
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
-                            <thead><tr class="bg-servify-bg border-b text-[11px] font-extrabold uppercase text-servify-muted"><th class="py-3 px-5">Técnico</th><th class="py-3 px-4">Especialidad</th><th class="py-3 px-4">Plan</th><th class="py-3 px-4 text-right">Tarifa</th><th class="py-3 px-4 text-center">Trabajos</th><th class="py-3 px-4 text-center">Rating</th><th class="py-3 px-5 text-right">Estado</th></tr></thead>
+                            <thead class="bg-servify-bg text-[11px] font-extrabold uppercase tracking-wider text-servify-muted">
+                                <tr>
+                                    <th class="py-3 px-5">Técnico</th>
+                                    <th class="py-3 px-4">Categoría</th>
+                                    <th class="py-3 px-4">Plan</th>
+                                    <th class="py-3 px-4 text-right">Tarifa</th>
+                                    <th class="py-3 px-4 text-center">Trabajos</th>
+                                    <th class="py-3 px-4 text-center">Calificación</th>
+                                    <th class="py-3 px-5 text-right">Estado</th>
+                                </tr>
+                            </thead>
                             <tbody id="techniciansTableBody" class="divide-y divide-servify-border text-sm"></tbody>
                         </table>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA 2: USUARIOS -->
-            <div id="viewSectionUsuarios" class="hidden p-6 max-w-[1600px] w-full mx-auto">
-                <div class="bg-white rounded-2xl border border-servify-border overflow-hidden">
-                    <div class="p-5 border-b flex flex-wrap justify-between gap-3">
-                        <h3 class="font-display font-extrabold text-lg">Usuarios y Baneos</h3>
-                        <div class="flex gap-2">
-                            <select id="filterUserRol" class="bg-servify-bg border rounded-xl px-3 py-2 text-xs font-bold"><option value="">Todos</option><option value="cliente">Clientes</option><option value="tecnico">Técnicos</option><option value="admin">Admin</option><option value="baneado">Baneados</option></select>
-                            <input id="searchAdminUser" type="text" placeholder="Buscar..." class="px-3 py-2 text-xs bg-servify-bg border rounded-xl">
+            <!-- SECCIÓN 2: USUARIOS Y BANEOS -->
+            <section id="viewSectionUsuarios" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl border border-servify-border shadow-sm overflow-hidden">
+                    <div class="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-servify-border">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <select id="filterUserRol" class="bg-servify-bg border border-servify-border rounded-xl px-3 py-2 text-xs font-bold text-servify-navy">
+                                <option value="">Todos los roles</option>
+                                <option value="cliente">Clientes</option>
+                                <option value="tecnico">Técnicos</option>
+                                <option value="baneado">Baneados</option>
+                            </select>
+                            <select id="filterUserEstado" class="bg-servify-bg border border-servify-border rounded-xl px-3 py-2 text-xs font-bold text-servify-navy">
+                                <option value="ALL">Todos los estados</option>
+                                <option value="activos">Activos</option>
+                                <option value="baneados">Solo baneados</option>
+                            </select>
                         </div>
+                        <input id="searchAdminUser" type="text" placeholder="Buscar por nombre, correo o ID..." class="bg-servify-bg border border-servify-border rounded-xl px-3.5 py-2 text-xs font-medium text-servify-text w-full sm:w-72" />
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
-                            <thead><tr class="bg-servify-bg border-b text-[11px] font-extrabold uppercase text-servify-muted"><th class="py-3 px-5">Usuario</th><th class="py-3 px-4">Contacto</th><th class="py-3 px-4">Rol</th><th class="py-3 px-4">Cambiar Rol</th><th class="py-3 px-5 text-right">Acción</th></tr></thead>
-                            <tbody id="adminUsersTableBody" class="divide-y text-sm"></tbody>
+                            <thead class="bg-servify-bg text-[11px] font-extrabold uppercase tracking-wider text-servify-muted">
+                                <tr>
+                                    <th class="py-3 px-5">Usuario</th>
+                                    <th class="py-3 px-4">Contacto</th>
+                                    <th class="py-3 px-4">Rol</th>
+                                    <th class="py-3 px-5 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersTableBody" class="divide-y divide-servify-border text-sm"></tbody>
                         </table>
                     </div>
+                    <div id="paginationUsersBar" class="px-5 py-3.5 bg-servify-bg/60 border-t border-servify-border flex items-center justify-between text-xs"></div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA 3: MODERAR PETICIONES -->
-            <div id="viewSectionSolicitudes" class="hidden p-6 max-w-[1600px] w-full mx-auto">
-                <div class="bg-white rounded-2xl border border-servify-border overflow-hidden">
-                    <div class="p-5 border-b flex flex-wrap justify-between gap-3">
-                        <h3 class="font-display font-extrabold text-lg">Peticiones y Solicitudes</h3>
-                        <div class="flex gap-2">
-                            <select id="filterSolEstado" class="bg-servify-bg border rounded-xl px-3 py-2 text-xs font-bold"><option value="ALL">Todos</option><option value="pendiente">Pendientes</option><option value="en_proceso">En proceso</option><option value="completada">Completadas</option><option value="cancelado">Dadas de baja</option></select>
-                            <button id="btnToggleAdminCancelledAll" type="button" class="hidden px-3 py-2 rounded-xl bg-servify-navy text-white text-xs font-bold cursor-pointer">Ver todas</button>
-                            <input id="searchAdminSol" type="text" placeholder="Buscar..." class="px-3 py-2 text-xs bg-servify-bg border rounded-xl">
+            <!-- SECCIÓN 3: MODERACIÓN DE PETICIONES -->
+            <section id="viewSectionSolicitudes" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl border border-servify-border shadow-sm overflow-hidden">
+                    <div class="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-servify-border">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <select id="filterSolEstado" class="bg-servify-bg border border-servify-border rounded-xl px-3 py-2 text-xs font-bold text-servify-navy">
+                                <option value="ALL">Todos los estados</option>
+                                <option value="pendiente">Pendientes / Publicadas</option>
+                                <option value="en_proceso">En proceso</option>
+                                <option value="completada">Completadas</option>
+                                <option value="cancelado">Canceladas / Bajas</option>
+                            </select>
+                            <button type="button" id="btnToggleAdminCancelledAll" class="hidden px-3 py-1.5 rounded-xl bg-servify-bg border border-servify-border text-xs font-bold text-servify-navy cursor-pointer"></button>
                         </div>
+                        <input id="searchAdminSol" type="text" placeholder="Buscar solicitud, cliente, técnico o #ID..." class="bg-servify-bg border border-servify-border rounded-xl px-3.5 py-2 text-xs font-medium text-servify-text w-full sm:w-72" />
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
-                            <thead><tr class="bg-servify-bg border-b text-[11px] font-extrabold uppercase text-servify-muted"><th class="py-3 px-5">Publicación</th><th class="py-3 px-4">Cliente</th><th class="py-3 px-4">Categoría</th><th class="py-3 px-4 text-right">Presupuesto</th><th class="py-3 px-4 text-center">Estado</th><th class="py-3 px-5 text-right">Moderación</th></tr></thead>
-                            <tbody id="adminSolicitudesTableBody" class="divide-y text-sm"></tbody>
+                            <thead class="bg-servify-bg text-[11px] font-extrabold uppercase tracking-wider text-servify-muted">
+                                <tr>
+                                    <th class="py-3 px-5">Publicación</th>
+                                    <th class="py-3 px-4">Cliente / Técnico</th>
+                                    <th class="py-3 px-4">Categoría</th>
+                                    <th class="py-3 px-4 text-right">Presupuesto</th>
+                                    <th class="py-3 px-4 text-center">Estado</th>
+                                    <th class="py-3 px-5 text-right">Moderación</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminSolicitudesTableBody" class="divide-y divide-servify-border text-sm"></tbody>
                         </table>
                     </div>
+                    <div id="paginationSolicitudesBar" class="px-5 py-3.5 bg-servify-bg/60 border-t border-servify-border flex items-center justify-between text-xs"></div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA 4: REPORTES Y RESPUESTAS -->
-            <div id="viewSectionReportes" class="hidden p-6 max-w-[1600px] w-full mx-auto">
-                <div class="bg-white rounded-2xl border border-servify-border overflow-hidden">
-                    <div class="p-5 border-b">
-                        <h3 class="font-display font-extrabold text-lg">Reportes de Usuarios y Respuestas del Administrador</h3>
+            <!-- SECCIÓN 4: REPORTES Y RESPUESTAS -->
+            <section id="viewSectionReportes" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-6 border border-servify-border shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="text-lg font-extrabold text-servify-navy">Reportes de Usuarios y Respuestas del Administrador</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filterReporteEstado" class="bg-servify-bg border border-servify-border rounded-xl px-3 py-2 text-xs font-bold text-servify-navy">
+                                <option value="ALL">Todos los estados</option>
+                                <option value="abierto">Pendiente respuesta</option>
+                                <option value="respondido">Respondidos</option>
+                            </select>
+                            <select id="filterReporteRol" class="bg-servify-bg border border-servify-border rounded-xl px-3 py-2 text-xs font-bold text-servify-navy">
+                                <option value="ALL">Clientes y Técnicos</option>
+                                <option value="cliente">Solo Clientes</option>
+                                <option value="tecnico">Solo Técnicos</option>
+                            </select>
+                        </div>
                     </div>
-                    <div id="adminReportesContainer" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <div id="adminReportesContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                    <div id="paginationReportesBar" class="pt-3 border-t border-servify-border flex items-center justify-between text-xs"></div>
                 </div>
-            </div>
+            </section>
         </main>
+    </div>
+
+    <!-- Modal Login Admin -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h2 class="text-xl font-extrabold text-servify-navy">Iniciar sesión en Servify BI</h2>
+            <p id="loginErrorMsg" class="hidden text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl"></p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-servify-muted mb-1">URL del Servidor</label>
+                    <input id="inputApiBase" type="text" class="w-full bg-servify-bg border border-servify-border rounded-xl px-3.5 py-2.5 text-xs font-medium" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-servify-muted mb-1">Correo Administrador</label>
+                    <input id="inputLoginEmail" type="email" class="w-full bg-servify-bg border border-servify-border rounded-xl px-3.5 py-2.5 text-xs font-medium" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-servify-muted mb-1">Contraseña</label>
+                    <input id="inputLoginPass" type="password" class="w-full bg-servify-bg border border-servify-border rounded-xl px-3.5 py-2.5 text-xs font-medium" />
+                </div>
+            </div>
+            <button type="button" id="btnLoginBI" class="w-full py-3 rounded-xl bg-servify-navy hover:bg-servify-navyLight text-white text-xs font-extrabold cursor-pointer">
+                Entrar al Panel BI
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Dar de Baja Solicitud -->
+    <div id="auditModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="auditModalTitle" class="text-lg font-extrabold text-servify-navy">Dar de baja</h3>
+                <button type="button" id="btnCloseAudit" class="text-servify-muted font-bold cursor-pointer">✕</button>
+            </div>
+            <p id="auditModalDesc" class="text-xs text-servify-muted"></p>
+            <textarea id="auditReasonInput" rows="3" placeholder="Motivo de la baja..." class="w-full bg-servify-bg border border-servify-border rounded-xl p-3 text-xs"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btnCancelAudit" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-servify-navy cursor-pointer">Cancelar</button>
+                <button type="button" id="btnConfirmAudit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold text-white cursor-pointer">Confirmar baja</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Banear / Reactivar Usuario -->
+    <div id="banModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span id="banModalBadge" class="text-[10px] font-extrabold uppercase tracking-wider text-red-600"></span>
+                    <h3 id="banModalTitle" class="text-lg font-extrabold text-servify-navy"></h3>
+                </div>
+                <button type="button" id="btnCloseBan" class="text-servify-muted font-bold cursor-pointer">✕</button>
+            </div>
+            <p id="banModalDesc" class="text-xs text-servify-muted"></p>
+            <div id="banReasonWrapper">
+                <textarea id="banReasonInput" rows="3" placeholder="Motivo de suspensión..." class="w-full bg-servify-bg border border-servify-border rounded-xl p-3 text-xs"></textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btnCancelBan" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-servify-navy cursor-pointer">Cancelar</button>
+                <button type="button" id="btnConfirmBan" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold text-white cursor-pointer">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Hilo de Reporte -->
+    <div id="reportReplyModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-servify-navy text-servify-teal">HILO DE REPORTE</span>
+                    <h3 id="reportReplyTitle" class="text-lg font-extrabold text-servify-navy mt-1"></h3>
+                    <p id="reportReplyMeta" class="text-xs text-servify-muted"></p>
+                </div>
+                <button type="button" id="btnCloseReportReply" class="text-servify-muted font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="reportThreadBox" class="max-h-64 overflow-y-auto space-y-2.5 bg-servify-bg p-3 rounded-2xl border border-servify-border"></div>
+            <textarea id="reportReplyInput" rows="3" placeholder="Escribe la respuesta oficial..." class="w-full bg-servify-bg border border-servify-border rounded-xl p-3 text-xs"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btnCancelReportReply" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-servify-navy cursor-pointer">Cerrar</button>
+                <button type="button" id="btnSendReportReply" class="px-4 py-2 rounded-xl bg-servify-navy hover:bg-servify-navyLight text-xs font-bold text-white cursor-pointer">Enviar Respuesta</button>
+            </div>
+        </div>
     </div>
 
     <script src="/bi.js"></script>

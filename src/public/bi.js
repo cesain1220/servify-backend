@@ -1,5 +1,6 @@
 const BREAK_EVEN_TARGET = 2059.75;
 const DONUT_COLORS = ['#29B6F6', '#34D399', '#FBBF24', '#818CF8', '#F472B6', '#FB923C', '#38BDF8', '#A78BFA'];
+const PAGE_SIZE = 5;
 
 let apiBaseUrl = localStorage.getItem('servify_bi_api') || window.location.origin;
 if (apiBaseUrl.startsWith('file://')) apiBaseUrl = 'http://localhost:3000';
@@ -14,7 +15,19 @@ let activeReporteId = null;
 let showAllCancelledBI = false;
 let showAllCancelledAdmin = false;
 
-let currentFilters = { category: 'ALL', plan: 'ALL', search: '' };
+let currentFilters = {
+    category: 'ALL',
+    plan: 'ALL',
+    trimestre: 'ALL',
+    search: ''
+};
+
+let pageState = {
+    usuarios: 1,
+    solicitudes: 1,
+    reportes: 1
+};
+
 let revenueChartInstance = null;
 let categoryDonutInstance = null;
 let auditingSolicitudId = null;
@@ -32,6 +45,57 @@ function escapeHtml(str) {
     return String(str || '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function getTrimestreFromDate(rawDate) {
+    if (!rawDate) return null;
+    const d = new Date(rawDate);
+    if (Number.isNaN(d.getTime())) return null;
+    const q = Math.floor(d.getMonth() / 3) + 1;
+    return `Q${q}`;
+}
+
+function matchesTrimestre(rawDate, filtroTrimestre) {
+    if (!filtroTrimestre || filtroTrimestre === 'ALL') return true;
+    const q = getTrimestreFromDate(rawDate);
+    // Si el registro no trae fecha válida, no lo oculta para no perder datos sin timestamp
+    return !q || q === filtroTrimestre;
+}
+
+function paginateItems(items, page, pageSize = PAGE_SIZE) {
+    const totalItems = items.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return {
+        items: items.slice(start, start + pageSize),
+        page: safePage,
+        totalPages,
+        totalItems
+    };
+}
+
+function renderPaginationBar(containerId, { page, totalPages, totalItems }, onPageChange) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (totalItems === 0) {
+        el.innerHTML = `<span class="text-servify-muted">0 registros</span><span></span>`;
+        return;
+    }
+    el.innerHTML = `
+        <span class="text-servify-muted font-medium">Mostrando hasta ${PAGE_SIZE} por página · Total: <strong class="text-servify-navy">${totalItems}</strong></span>
+        <div class="flex items-center gap-2">
+            <button type="button" id="${containerId}_prev" ${page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-white border border-servify-border font-bold text-servify-navy disabled:opacity-40 cursor-pointer">
+                ← Anterior
+            </button>
+            <span class="font-bold text-servify-navy px-2">Página ${page} de ${totalPages}</span>
+            <button type="button" id="${containerId}_next" ${page >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-servify-navy text-white font-bold disabled:opacity-40 cursor-pointer">
+                Siguiente →
+            </button>
+        </div>
+    `;
+    document.getElementById(`${containerId}_prev`)?.addEventListener('click', () => onPageChange(page - 1));
+    document.getElementById(`${containerId}_next`)?.addEventListener('click', () => onPageChange(page + 1));
 }
 
 function openAuthModal() {
@@ -136,10 +200,11 @@ async function fetchDashboardBIData() {
     }
 }
 
-// --- REPORTES BIDIRECCIONALES CON IDENTIDAD DE USUARIO Y SOLICITUD ---
+// --- REPORTES BIDIRECCIONALES ---
 function irAInvestigarUsuario(nombreUsuario) {
     document.getElementById('reportReplyModal').classList.add('hidden');
     switchModule('usuarios');
+    pageState.usuarios = 1;
     const searchInput = document.getElementById('searchAdminUser');
     searchInput.value = nombreUsuario;
     fetchAdminUsers();
@@ -148,6 +213,7 @@ function irAInvestigarUsuario(nombreUsuario) {
 function irAInvestigarSolicitud(solicitudId) {
     document.getElementById('reportReplyModal').classList.add('hidden');
     switchModule('solicitudes');
+    pageState.solicitudes = 1;
     const searchInput = document.getElementById('searchAdminSol');
     searchInput.value = String(solicitudId);
     renderAdminSolicitudesTable();
@@ -162,7 +228,10 @@ async function fetchAdminReportes() {
         const json = await resp.json();
         if (!resp.ok || !json.success) return;
 
-        adminReportesList = json.reportes || [];
+        // Más recientes primero
+        adminReportesList = (json.reportes || []).sort((a, b) =>
+            new Date(b.actualizado_en || b.creado_en || b.id) - new Date(a.actualizado_en || a.creado_en || a.id) || Number(b.id) - Number(a.id)
+        );
         document.getElementById('badgeNavReportes').textContent = adminReportesList.length;
         renderAdminReportes();
     } catch (_) {}
@@ -170,12 +239,26 @@ async function fetchAdminReportes() {
 
 function renderAdminReportes() {
     const container = document.getElementById('adminReportesContainer');
-    if (!adminReportesList.length) {
-        container.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-servify-muted">No hay reportes enviados por usuarios aún.</div>`;
+    const estadoFilter = document.getElementById('filterReporteEstado')?.value || 'ALL';
+    const rolFilter = document.getElementById('filterReporteRol')?.value || 'ALL';
+
+    const filtrados = adminReportesList.filter(r => {
+        const matchEstado = estadoFilter === 'ALL' || (r.estado || '').toLowerCase() === estadoFilter.toLowerCase();
+        const matchRol = rolFilter === 'ALL' || (r.usuario_rol || '').toLowerCase() === rolFilter.toLowerCase();
+        const matchQ = matchesTrimestre(r.actualizado_en || r.creado_en, currentFilters.trimestre);
+        return matchEstado && matchRol && matchQ;
+    });
+
+    const pag = paginateItems(filtrados, pageState.reportes, PAGE_SIZE);
+    pageState.reportes = pag.page;
+
+    if (!pag.items.length) {
+        container.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-servify-muted">No hay reportes que coincidan con el filtro.</div>`;
+        renderPaginationBar('paginationReportesBar', pag, p => { pageState.reportes = p; renderAdminReportes(); });
         return;
     }
 
-    container.innerHTML = adminReportesList.map(r => {
+    container.innerHTML = pag.items.map(r => {
         const ultimoMsg = r.mensajes?.length ? r.mensajes[r.mensajes.length - 1].mensaje : 'Sin mensajes';
         const badge = r.estado === 'respondido'
             ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Respondido</span>`
@@ -222,6 +305,11 @@ function renderAdminReportes() {
                 </div>
             </div>`;
     }).join('');
+
+    renderPaginationBar('paginationReportesBar', pag, p => {
+        pageState.reportes = p;
+        renderAdminReportes();
+    });
 }
 
 function openReportReplyModal(reporteId) {
@@ -277,7 +365,7 @@ async function sendReportReply() {
     }
 }
 
-// --- USUARIOS Y BANEOS ---
+// --- USUARIOS Y BANEOS (SIN CAMBIAR ROL, PAGINADO DE 5 EN 5) ---
 async function fetchAdminUsers() {
     if (!authToken) return;
     const rol = document.getElementById('filterUserRol').value;
@@ -292,7 +380,8 @@ async function fetchAdminUsers() {
         });
         const json = await resp.json();
         if (!resp.ok || !json.success) throw new Error(json.message || 'Error al cargar usuarios');
-        adminUsersList = json.usuarios || [];
+        // Más recientes (ID más alto) primero
+        adminUsersList = (json.usuarios || []).sort((a, b) => Number(b.id) - Number(a.id));
         renderAdminUsersTable();
     } catch (err) {
         showToast(err.message);
@@ -301,12 +390,26 @@ async function fetchAdminUsers() {
 
 function renderAdminUsersTable() {
     const tbody = document.getElementById('adminUsersTableBody');
-    if (!adminUsersList.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-servify-muted">No se encontraron usuarios.</td></tr>`;
+    const estadoFilter = document.getElementById('filterUserEstado')?.value || 'ALL';
+
+    const filtrados = adminUsersList.filter(u => {
+        const rolLower = (u.rol || 'cliente').toLowerCase();
+        const isBanned = rolLower === 'baneado';
+        if (estadoFilter === 'activos' && isBanned) return false;
+        if (estadoFilter === 'baneados' && !isBanned) return false;
+        return true;
+    });
+
+    const pag = paginateItems(filtrados, pageState.usuarios, PAGE_SIZE);
+    pageState.usuarios = pag.page;
+
+    if (!pag.items.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs text-servify-muted">No se encontraron usuarios.</td></tr>`;
+        renderPaginationBar('paginationUsersBar', pag, p => { pageState.usuarios = p; renderAdminUsersTable(); });
         return;
     }
 
-    tbody.innerHTML = adminUsersList.map(u => {
+    tbody.innerHTML = pag.items.map(u => {
         const rolLower = (u.rol || 'cliente').toLowerCase();
         const isBanned = rolLower === 'baneado';
         let rolBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(u.rol)}</span>`;
@@ -328,33 +431,14 @@ function renderAdminUsersTable() {
                 </td>
                 <td class="py-3.5 px-4 text-xs text-servify-muted"><span class="block font-medium text-servify-navy">${escapeHtml(u.correo)}</span><span>${escapeHtml(u.telefono || 'Sin teléfono')}</span></td>
                 <td class="py-3.5 px-4">${rolBadge}</td>
-                <td class="py-3.5 px-4">
-                    <select onchange="changeUserRole(${u.id}, this.value)" class="bg-servify-bg border border-servify-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-servify-navy cursor-pointer">
-                        <option value="cliente" ${rolLower === 'cliente' ? 'selected' : ''}>Cliente</option>
-                        <option value="tecnico" ${['tecnico', 'trabajador', 'profesional', 'ambos'].includes(rolLower) ? 'selected' : ''}>Técnico</option>
-                        <option value="admin" ${rolLower === 'admin' ? 'selected' : ''}>Admin</option>
-                    </select>
-                </td>
                 <td class="py-3.5 px-5 text-right">${actionBtn}</td>
             </tr>`;
     }).join('');
-}
 
-async function changeUserRole(userId, nuevoRol) {
-    try {
-        const resp = await fetch(`${apiBaseUrl}/api/admin/usuarios/${userId}/rol`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-            body: JSON.stringify({ nuevoRol })
-        });
-        const json = await resp.json();
-        if (!resp.ok || !json.success) throw new Error(json.message || 'Error al cambiar rol');
-        showToast(json.message);
-        await fetchAdminUsers();
-        await fetchDashboardBIData();
-    } catch (err) {
-        showToast(`Error: ${err.message}`);
-    }
+    renderPaginationBar('paginationUsersBar', pag, p => {
+        pageState.usuarios = p;
+        renderAdminUsersTable();
+    });
 }
 
 function openBanModal(userId, nombre, banear) {
@@ -393,7 +477,7 @@ async function confirmBanUser() {
     }
 }
 
-// --- MODERACIÓN DE SOLICITUDES ---
+// --- MODERACIÓN DE SOLICITUDES (PAGINADO DE 5 EN 5, MÁS ACTUALES PRIMERO) ---
 async function fetchAdminSolicitudes() {
     if (!authToken) return;
     const params = new URLSearchParams();
@@ -405,7 +489,9 @@ async function fetchAdminSolicitudes() {
         });
         const json = await resp.json();
         if (!resp.ok || !json.success) throw new Error(json.message || 'Error al cargar solicitudes');
-        adminSolicitudesList = json.solicitudes || [];
+        adminSolicitudesList = (json.solicitudes || []).sort((a, b) =>
+            new Date(b.creado_en || b.id) - new Date(a.creado_en || a.id) || Number(b.id) - Number(a.id)
+        );
         renderAdminSolicitudesTable();
     } catch (err) {
         showToast(err.message);
@@ -426,30 +512,35 @@ function renderAdminSolicitudesTable() {
         if (estadoFilter === 'completada') matchEst = ['completada', 'completado'].includes(est);
         if (estadoFilter === 'cancelado') matchEst = ['cancelado', 'cancelada', 'rechazada'].includes(est);
 
+        const matchTrim = matchesTrimestre(s.creado_en, currentFilters.trimestre);
         const matchSearch = !search ||
             (s.titulo || '').toLowerCase().includes(search) ||
             (s.cliente_nombre || '').toLowerCase().includes(search) ||
             (s.tecnico_nombre || '').toLowerCase().includes(search) ||
             String(s.id).includes(search);
 
-        return matchEst && matchSearch;
+        return matchEst && matchTrim && matchSearch;
     });
 
-    let displayList = filtered;
+    let baseList = filtered;
     if (estadoFilter === 'cancelado' && filtered.length > 2) {
         toggleCancelledBtn.classList.remove('hidden');
         toggleCancelledBtn.textContent = showAllCancelledAdmin ? 'Ver solo últimas 2' : `Ver todas (${filtered.length})`;
-        if (!showAllCancelledAdmin) displayList = filtered.slice(0, 2);
+        if (!showAllCancelledAdmin) baseList = filtered.slice(0, 2);
     } else {
         toggleCancelledBtn.classList.add('hidden');
     }
 
-    if (!displayList.length) {
+    const pag = paginateItems(baseList, pageState.solicitudes, PAGE_SIZE);
+    pageState.solicitudes = pag.page;
+
+    if (!pag.items.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-servify-muted">No hay solicitudes con ese filtro.</td></tr>`;
+        renderPaginationBar('paginationSolicitudesBar', pag, p => { pageState.solicitudes = p; renderAdminSolicitudesTable(); });
         return;
     }
 
-    tbody.innerHTML = displayList.map(s => {
+    tbody.innerHTML = pag.items.map(s => {
         const est = (s.estado || '').toLowerCase();
         const isCancelled = ['cancelado', 'cancelada', 'rechazada'].includes(est);
         const desc = String(s.descripcion || '');
@@ -499,9 +590,14 @@ function renderAdminSolicitudesTable() {
                 <td class="py-3.5 px-5 text-right">${actionBtn}</td>
             </tr>`;
     }).join('');
+
+    renderPaginationBar('paginationSolicitudesBar', pag, p => {
+        pageState.solicitudes = p;
+        renderAdminSolicitudesTable();
+    });
 }
 
-// --- GRÁFICOS Y KPIs BI ---
+// --- GRÁFICOS Y KPIs BI (CON SOPORTE POR TRIMESTRE) ---
 function populateCategoryFilter(categorias) {
     const select = document.getElementById('filterCategory');
     const prev = select.value;
@@ -515,18 +611,44 @@ function populateCategoryFilter(categorias) {
     if ([...select.options].some(o => o.value === prev)) select.value = prev;
 }
 
+function getSeriePorTrimestre(serieMensual = [], trimestre) {
+    if (!trimestre || trimestre === 'ALL') return serieMensual;
+    const mesesTrimestre = {
+        Q1: ['ene', 'feb', 'mar', '01', '02', '03'],
+        Q2: ['abr', 'may', 'jun', '04', '05', '06'],
+        Q3: ['jul', 'ago', 'sep', '07', '08', '09'],
+        Q4: ['oct', 'nov', 'dic', '10', '11', '12']
+    }[trimestre] || [];
+
+    return serieMensual.filter(m => {
+        const etq = String(m.etiqueta || m.mes || '').toLowerCase();
+        return mesesTrimestre.some(token => etq.includes(token));
+    });
+}
+
 function renderChartsFiltered(data, filteredTechs, ingresosVipFiltrado, ingresosStdFiltrado) {
-    const isFiltered = currentFilters.category !== 'ALL' || currentFilters.plan !== 'ALL';
+    const isFiltered = currentFilters.category !== 'ALL' || currentFilters.plan !== 'ALL' || currentFilters.trimestre !== 'ALL';
+    const serieTrim = getSeriePorTrimestre(data.serie_mensual || [], currentFilters.trimestre);
     let labelsRev, vipRev, stdRev;
 
-    if (!isFiltered && data.serie_mensual?.length) {
+    if (!isFiltered && (data.serie_mensual || []).length) {
         document.getElementById('revenueChartTitle').textContent = '¿Cuánto dinero entra por cada plan?';
         document.getElementById('revenueChartSub').textContent = 'Historial de suscripciones VIP vs. Estándar/Semanal';
         labelsRev = data.serie_mensual.map(m => m.etiqueta);
         vipRev = data.serie_mensual.map(m => m.vip);
         stdRev = data.serie_mensual.map(m => m.estandar);
+    } else if (currentFilters.trimestre !== 'ALL' && serieTrim.length > 0 && currentFilters.category === 'ALL' && currentFilters.plan === 'ALL') {
+        document.getElementById('revenueChartTitle').textContent = `Ingresos por plan — ${currentFilters.trimestre}`;
+        document.getElementById('revenueChartSub').textContent = `Desglose mensual del trimestre ${currentFilters.trimestre}`;
+        labelsRev = serieTrim.map(m => m.etiqueta);
+        vipRev = serieTrim.map(m => m.vip);
+        stdRev = serieTrim.map(m => m.estandar);
     } else {
-        const labelScope = currentFilters.category !== 'ALL' ? currentFilters.category : `Plan ${currentFilters.plan}`;
+        const partes = [];
+        if (currentFilters.category !== 'ALL') partes.push(currentFilters.category);
+        if (currentFilters.plan !== 'ALL') partes.push(`Plan ${currentFilters.plan}`);
+        if (currentFilters.trimestre !== 'ALL') partes.push(currentFilters.trimestre);
+        const labelScope = partes.join(' · ') || 'Filtrado';
         document.getElementById('revenueChartTitle').textContent = `Ingresos por plan — ${labelScope}`;
         document.getElementById('revenueChartSub').textContent = 'Comparativa directa VIP ($6.99) vs. Estándar ($3.99)';
         labelsRev = [labelScope];
@@ -549,8 +671,8 @@ function renderChartsFiltered(data, filteredTechs, ingresosVipFiltrado, ingresos
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0B1F3A', padding: 12, cornerRadius: 10, callbacks: { label: c => `${c.dataset.label}: $${Number(c.parsed.y).toFixed(2)}` } } },
             scales: {
-                x: { stacked: !isFiltered, grid: { display: false }, ticks: { color: '#6B7C93', font: { weight: '600', size: 11 } } },
-                y: { stacked: !isFiltered, border: { display: false }, grid: { color: '#EEF2F6' }, ticks: { color: '#6B7C93', font: { size: 11 }, callback: v => '$' + v } }
+                x: { stacked: currentFilters.trimestre !== 'ALL' || !isFiltered, grid: { display: false }, ticks: { color: '#6B7C93', font: { weight: '600', size: 11 } } },
+                y: { stacked: currentFilters.trimestre !== 'ALL' || !isFiltered, border: { display: false }, grid: { color: '#EEF2F6' }, ticks: { color: '#6B7C93', font: { size: 11 }, callback: v => '$' + v } }
             }
         }
     });
@@ -586,7 +708,8 @@ function renderChartsFiltered(data, filteredTechs, ingresosVipFiltrado, ingresos
 
 function renderCancelledRequests(canceladas) {
     const filtradas = (canceladas || []).filter(c =>
-        currentFilters.category === 'ALL' || (c.categoria || '').toLowerCase() === currentFilters.category.toLowerCase()
+        (currentFilters.category === 'ALL' || (c.categoria || '').toLowerCase() === currentFilters.category.toLowerCase()) &&
+        matchesTrimestre(c.creado_en || c.fecha, currentFilters.trimestre)
     );
 
     const container = document.getElementById('cancelledListContainer');
@@ -624,7 +747,8 @@ function renderCancelledRequests(canceladas) {
 
 function renderReviews(resenas) {
     const filtradas = resenas.filter(r =>
-        currentFilters.category === 'ALL' || (r.categoria || '').toLowerCase() === currentFilters.category.toLowerCase()
+        (currentFilters.category === 'ALL' || (r.categoria || '').toLowerCase() === currentFilters.category.toLowerCase()) &&
+        matchesTrimestre(r.creado_en || r.fecha, currentFilters.trimestre)
     );
     const promedio = filtradas.length
         ? (filtradas.reduce((acc, r) => acc + r.calificacion, 0) / filtradas.length)
@@ -690,7 +814,8 @@ function updateDashboardUI() {
 
     const isCatFiltered = currentFilters.category !== 'ALL';
     const isPlanFiltered = currentFilters.plan !== 'ALL';
-    const hasAnyFilter = isCatFiltered || isPlanFiltered;
+    const isTrimFiltered = currentFilters.trimestre !== 'ALL';
+    const hasAnyFilter = isCatFiltered || isPlanFiltered || isTrimFiltered;
     document.getElementById('btnClearFilters').classList.toggle('hidden', !hasAnyFilter);
 
     const techsByCatAndPlan = tecnicos.filter(t => {
@@ -703,12 +828,20 @@ function updateDashboardUI() {
     const vipCount = techsByCatAndPlan.filter(t => t.es_vip).length;
     const totalTechScope = techsInCatOnly.length;
 
-    const revVipScope = techsByCatAndPlan.filter(t => t.es_vip).reduce((acc, t) => acc + Number(t.monto || 0), 0);
-    const revStdScope = techsByCatAndPlan.filter(t => !t.es_vip).reduce((acc, t) => acc + Number(t.monto || 0), 0);
+    const serieTrim = getSeriePorTrimestre(biPayload.serie_mensual || [], currentFilters.trimestre);
+    const vipTrimSum = serieTrim.reduce((acc, m) => acc + Number(m.vip || 0), 0);
+    const stdTrimSum = serieTrim.reduce((acc, m) => acc + Number(m.estandar || 0), 0);
 
-    const displayRev = hasAnyFilter ? (revVipScope + revStdScope) : Number(kpis.ingresos_totales);
-    const displayRevVip = hasAnyFilter ? revVipScope : Number(kpis.ingresos_vip);
-    const displayRevStd = hasAnyFilter ? revStdScope : Number(kpis.ingresos_estandar);
+    const revVipScope = isTrimFiltered
+        ? vipTrimSum
+        : (hasAnyFilter ? techsByCatAndPlan.filter(t => t.es_vip).reduce((acc, t) => acc + Number(t.monto || 0), 0) : Number(kpis.ingresos_vip));
+    const revStdScope = isTrimFiltered
+        ? stdTrimSum
+        : (hasAnyFilter ? techsByCatAndPlan.filter(t => !t.es_vip).reduce((acc, t) => acc + Number(t.monto || 0), 0) : Number(kpis.ingresos_estandar));
+
+    const displayRev = isTrimFiltered
+        ? (revVipScope + revStdScope)
+        : (hasAnyFilter ? (revVipScope + revStdScope) : Number(kpis.ingresos_totales));
 
     let solTotal = kpis.total_solicitudes, solPend = kpis.solicitudes_pendientes, solProc = kpis.solicitudes_en_proceso, solComp = kpis.solicitudes_completadas;
     if (isCatFiltered) {
@@ -717,7 +850,7 @@ function updateDashboardUI() {
     }
 
     document.getElementById('kpiIngresos').textContent = `$${displayRev.toFixed(2)}`;
-    document.getElementById('kpiIngresosSub').innerHTML = `VIP: <strong class="text-servify-navy">$${displayRevVip.toFixed(2)}</strong> · Estándar: <strong class="text-servify-navy">$${displayRevStd.toFixed(2)}</strong>`;
+    document.getElementById('kpiIngresosSub').innerHTML = `VIP: <strong class="text-servify-navy">$${revVipScope.toFixed(2)}</strong> · Estándar: <strong class="text-servify-navy">$${revStdScope.toFixed(2)}</strong>`;
     document.getElementById('kpiTecnicosVip').textContent = vipCount;
     document.getElementById('kpiTotalTecnicos').textContent = `de ${totalTechScope} técnicos`;
     document.getElementById('kpiSolicitudes').textContent = solTotal;
@@ -743,7 +876,7 @@ function updateDashboardUI() {
     document.getElementById('alertTagCalidad').textContent = `${Number(kpis.promedio_rating).toFixed(1)} ★`;
     document.getElementById('alertDescCalidad').innerHTML = `Calificación promedio de <strong class="text-servify-navy">${Number(kpis.promedio_rating).toFixed(1)} ★</strong>.`;
 
-    renderChartsFiltered(biPayload, techsByCatAndPlan, displayRevVip, displayRevStd);
+    renderChartsFiltered(biPayload, techsByCatAndPlan, revVipScope, revStdScope);
     renderCancelledRequests(solicitudes_canceladas);
     renderReviews(resenas_recientes);
 
@@ -787,9 +920,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('filterCategory').addEventListener('change', e => {
         currentFilters.category = e.target.value;
+        pageState.solicitudes = 1;
         updateDashboardUI();
         if (activeModule === 'solicitudes') fetchAdminSolicitudes();
     });
+
+    document.getElementById('filterTrimestre')?.addEventListener('change', e => {
+        currentFilters.trimestre = e.target.value;
+        pageState.solicitudes = 1;
+        pageState.reportes = 1;
+        updateDashboardUI();
+        if (activeModule === 'solicitudes') renderAdminSolicitudesTable();
+        if (activeModule === 'reportes') renderAdminReportes();
+    });
+
     document.getElementById('searchTechnician').addEventListener('input', e => { currentFilters.search = e.target.value; updateDashboardUI(); });
     document.querySelectorAll('.plan-btn').forEach(btn => btn.addEventListener('click', () => {
         document.querySelectorAll('.plan-btn').forEach(b => b.classList.remove('bg-servify-teal', 'text-servify-navy', 'font-bold'));
@@ -799,10 +943,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }));
 
     document.getElementById('btnClearFilters').addEventListener('click', () => {
-        currentFilters = { category: 'ALL', plan: 'ALL', search: '' };
+        currentFilters = { category: 'ALL', plan: 'ALL', trimestre: 'ALL', search: '' };
         document.getElementById('filterCategory').value = 'ALL';
+        if (document.getElementById('filterTrimestre')) document.getElementById('filterTrimestre').value = 'ALL';
         document.getElementById('searchTechnician').value = '';
+        pageState.solicitudes = 1;
+        pageState.reportes = 1;
         updateDashboardUI();
+        if (activeModule === 'solicitudes') renderAdminSolicitudesTable();
+        if (activeModule === 'reportes') renderAdminReportes();
     });
 
     document.getElementById('btnToggleAllCancelled').addEventListener('click', () => {
@@ -811,13 +960,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('btnToggleAdminCancelledAll').addEventListener('click', () => {
         showAllCancelledAdmin = !showAllCancelledAdmin;
+        pageState.solicitudes = 1;
         renderAdminSolicitudesTable();
     });
 
-    document.getElementById('filterUserRol').addEventListener('change', fetchAdminUsers);
-    document.getElementById('searchAdminUser').addEventListener('input', fetchAdminUsers);
-    document.getElementById('filterSolEstado').addEventListener('change', () => { showAllCancelledAdmin = false; renderAdminSolicitudesTable(); });
-    document.getElementById('searchAdminSol').addEventListener('input', renderAdminSolicitudesTable);
+    document.getElementById('filterUserRol').addEventListener('change', () => { pageState.usuarios = 1; fetchAdminUsers(); });
+    document.getElementById('filterUserEstado')?.addEventListener('change', () => { pageState.usuarios = 1; renderAdminUsersTable(); });
+    document.getElementById('searchAdminUser').addEventListener('input', () => { pageState.usuarios = 1; fetchAdminUsers(); });
+
+    document.getElementById('filterSolEstado').addEventListener('change', () => { showAllCancelledAdmin = false; pageState.solicitudes = 1; renderAdminSolicitudesTable(); });
+    document.getElementById('searchAdminSol').addEventListener('input', () => { pageState.solicitudes = 1; renderAdminSolicitudesTable(); });
+
+    document.getElementById('filterReporteEstado')?.addEventListener('change', () => { pageState.reportes = 1; renderAdminReportes(); });
+    document.getElementById('filterReporteRol')?.addEventListener('change', () => { pageState.reportes = 1; renderAdminReportes(); });
 
     document.getElementById('btnCloseAudit').addEventListener('click', () => document.getElementById('auditModal').classList.add('hidden'));
     document.getElementById('btnCancelAudit').addEventListener('click', () => document.getElementById('auditModal').classList.add('hidden'));
