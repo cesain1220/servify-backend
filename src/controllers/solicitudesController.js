@@ -104,16 +104,31 @@ const obtenerMisSolicitudes = async (req, res) => {
                 s.titulo,
                 s.descripcion,
                 s.presupuesto_estimado,
+                s.monto_final,
                 s.estado,
                 s.creado_en,
                 c.nombre AS categoria_nombre,
                 (SELECT COUNT(*) FROM postulaciones p
                   WHERE p.solicitud_id = s.id AND p.estado IN ('pendiente','aceptada')) AS total_propuestas,
                 NULL AS motivo_rechazo,
-                NULL AS tecnico_nombre,
-                0 AS es_directa
+                ut.nombre AS tecnico_nombre,
+                CASE WHEN cd.id IS NOT NULL THEN 1 ELSE 0 END AS es_directa,
+                conv.id AS conversacion_id,
+                CASE
+                    WHEN s.monto_final IS NOT NULL AND s.monto_final > 0 THEN 1
+                    WHEN EXISTS (
+                        SELECT 1 FROM mensajes m
+                        WHERE m.conversacion_id = conv.id
+                          AND m.tipo = 'oferta'
+                          AND m.estado_oferta = 'aceptada'
+                    ) THEN 1
+                    ELSE 0
+                END AS acuerdo_cerrado
              FROM solicitudes s
              JOIN categorias c ON c.id = s.categoria_id
+             LEFT JOIN contrataciones_directas cd ON cd.solicitud_id = s.id
+             LEFT JOIN usuarios ut ON ut.id = COALESCE(s.tecnico_id, cd.tecnico_id)
+             LEFT JOIN conversaciones conv ON conv.solicitud_id = s.id
              WHERE s.cliente_id = ?
 
              UNION ALL
@@ -123,13 +138,16 @@ const obtenerMisSolicitudes = async (req, res) => {
                 CONCAT('Contratación Directa: ', c.nombre) AS titulo,
                 cd.descripcion,
                 cd.monto_acordado AS presupuesto_estimado,
+                NULL AS monto_final,
                 cd.estado,
                 cd.creado_en,
                 c.nombre AS categoria_nombre,
                 0 AS total_propuestas,
                 cd.motivo_rechazo,
                 ut.nombre AS tecnico_nombre,
-                1 AS es_directa
+                1 AS es_directa,
+                NULL AS conversacion_id,
+                0 AS acuerdo_cerrado
              FROM contrataciones_directas cd
              JOIN categorias c ON c.id = cd.categoria_id
              JOIN usuarios ut ON ut.id = cd.tecnico_id
