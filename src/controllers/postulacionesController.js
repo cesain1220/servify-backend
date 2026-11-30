@@ -39,7 +39,6 @@ const crearPostulacion = async (req, res) => {
             return res.status(409).json({ mensaje: 'Esta solicitud ya no está disponible' });
         }
 
-        // Si concuerda con el precio, el monto es SIEMPRE el del cliente (no el que mande la app)
         if (aceptaPresupuesto) {
             const presupuesto = Number(sol[0].presupuesto_estimado);
             if (!(presupuesto > 0)) {
@@ -140,7 +139,6 @@ const aceptarPostulacion = async (req, res) => {
             [post.tecnico_id, sol.id]
         );
 
-        // Crea el chat; si ya existía (caso raro), lo reactiva
         await conn.query(
             `INSERT INTO conversaciones (cliente_id, tecnico_id, solicitud_id, activa)
              VALUES (?, ?, ?, 1)
@@ -222,7 +220,6 @@ const cancelarAcuerdo = async (req, res) => {
             [sol.id]
         );
 
-        // Borra la conversación de la base de datos
         await conn.query(
             'DELETE FROM conversaciones WHERE solicitud_id = ? AND tecnico_id = ?',
             [sol.id, post.tecnico_id]
@@ -233,6 +230,144 @@ const cancelarAcuerdo = async (req, res) => {
     } catch (error) {
         await conn.rollback();
         return responderError(res, error, 'Error interno al cancelar el acuerdo');
+    } finally {
+        if (conn.release) conn.release();
+    }
+};
+
+// ---------- TÉCNICO: cancelar postulación pendiente O acuerdo aceptado (con motivo y reporte) ----------
+const cancelarPostulacionTecnico = async (req, res) => {
+    const conn = await abrirConexion();
+    try {
+        const { id } = req.params;
+        const tecnicoId = req.usuario.id;
+        const motivoRaw = (req.body?.motivo || '').trim();
+
+        await conn.beginTransaction();
+
+        const [[post]] = await conn.query(
+            'SELECT id, solicitud_id, tecnico_id, estado FROM postulaciones WHERE id = ? FOR UPDATE',
+            [id]
+        );
+        if (!post) throw fallo(404, 'Postulación no encontrada');
+        if (Number(post.tecnico_id) !== Number(tecnicoId)) {
+            throw fallo(403, 'Esta postulación no pertenece a tu cuenta');
+        }
+
+        const estadoPost = String(post.estado || '').toLowerCase();
+        if (!['pendiente', 'aceptada'].includes(estadoPost)) {
+            throw fallo(409, 'Esta postulación ya no se puede cancelar');
+        }
+
+        const [[sol]] = await conn.query(
+            'SELECT id, cliente_id, titulo, descripcion, estado FROM solicitudes WHERE id = ? FOR UPDATE',
+            [post.solicitud_id]
+        );
+        const [[tecnico]] = await conn.query(
+            'SELECT nombre FROM usuarios WHERE id = ?',
+            [tecnicoId]
+        );
+        const nombreTecnico = tecnico?.nombre || `Técnico #${tecnicoId}`;
+
+        // Caso A: Propuesta aún pendiente ("ya no quiero, mejor no")
+        if (estadoPost === 'pendiente') {
+            const razonPendiente = motivoRaw || 'Retirada por el técnico antes de acuerdo';
+            await conn.query("UPDATE postulaciones SET estado = 'rechazada' WHERE id = ?", [post.id]);
+
+            // Registrar en notificaciones para el admin y para el cliente
+            try {
+                await conn.query(
+                    `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
+                     VALUES (?, ?, ?, 0, NOW())`,
+                    [
+                        sol.cliente_id,
+                        'Postulación retirada por técnico',
+                        `${nombreTecnico} retiró su propuesta para "${sol.titulo}". Motivo: ${razonPendiente}`
+                    ]
+                );
+                const [admins] = await conn.query("SELECT id FROM usuarios WHERE LOWER(rol) = 'admin'");
+                for (const adm of admins) {
+                    await conn.query(
+                        `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
+                         VALUES (?, ?, ?, 0, NOW())`,
+                        [
+                            adm.id,
+                            `Reporte técnico #${tecnicoId} — Propuesta retirada`,
+                            `${nombreTecnico} canceló su postulación en SOL-${sol.id} ("${sol.titulo}"). Motivo: ${razonPendiente}`
+                        ]
+                    );
+                }
+            } catch (notifErr) {
+                console.log('Aviso notificación retiro postulación:', notifErr.message);
+            }
+
+            await conn.commit();
+            return res.json({
+                ok: true,
+                mensaje: 'Postulación cancelada correctamente'
+            });
+        }
+
+        // Caso B: Acuerdo ya aceptado ("emergencia o imprevisto") -> motivo obligatorio
+        if (!motivoRaw) {
+            throw fallo(400, 'Debes explicar el motivo por el cual ya no puedes realizar el servicio');
+        }
+
+        // 1. Marcar postulación como rechazada/cancelada
+        await conn.query(
+            "UPDATE postulaciones SET estado = 'rechazada', monto_final = NULL WHERE id = ?",
+            [post.id]
+        );
+
+        // 2. Devolver solicitud a 'pendiente' para que el cliente pueda elegir otro técnico y registrar el motivo
+        const nuevaDesc = `${sol.descripcion || ''}\n\n[Acuerdo cancelado por técnico (${nombreTecnico}) — Motivo: ${motivoRaw}]`.trim();
+        await conn.query(
+            "UPDATE solicitudes SET estado = 'pendiente', tecnico_id = NULL, monto_final = NULL, descripcion = ? WHERE id = ?",
+            [nuevaDesc, sol.id]
+        );
+
+        // 3. Cerrar conversación activa
+        await conn.query(
+            'UPDATE conversaciones SET activa = 0 WHERE solicitud_id = ? AND tecnico_id = ?',
+            [sol.id, tecnicoId]
+        );
+
+        // 4. Notificar al cliente y reportar a todos los administradores
+        try {
+            await conn.query(
+                `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
+                 VALUES (?, ?, ?, 0, NOW())`,
+                [
+                    sol.cliente_id,
+                    'Servicio cancelado por el técnico',
+                    `${nombreTecnico} canceló el acuerdo para "${sol.titulo}". Motivo: ${motivoRaw}. Tu solicitud volvió a estar disponible para otros técnicos.`
+                ]
+            );
+
+            const [admins] = await conn.query("SELECT id FROM usuarios WHERE LOWER(rol) = 'admin'");
+            for (const adm of admins) {
+                await conn.query(
+                    `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
+                     VALUES (?, ?, ?, 0, NOW())`,
+                    [
+                        adm.id,
+                        `Reporte de baja por técnico — SOL-${sol.id}`,
+                        `El técnico ${nombreTecnico} (ID #${tecnicoId}) canceló un acuerdo activo en "${sol.titulo}". Motivo: ${motivoRaw}`
+                    ]
+                );
+            }
+        } catch (notifErr) {
+            console.log('Aviso notificación cancelación acuerdo técnico:', notifErr.message);
+        }
+
+        await conn.commit();
+        return res.json({
+            ok: true,
+            mensaje: 'Acuerdo cancelado, cliente notificado y reporte enviado al administrador'
+        });
+    } catch (error) {
+        await conn.rollback();
+        return responderError(res, error, 'Error interno al cancelar la postulación');
     } finally {
         if (conn.release) conn.release();
     }
@@ -269,6 +404,7 @@ const obtenerAgendaTecnico = async (req, res) => {
 
         const [rows] = await db.query(
             `SELECT 
+                p.id AS postulacion_id,
                 s.id AS solicitud_id,
                 s.titulo,
                 s.descripcion,
@@ -321,7 +457,7 @@ const retirarPostulacion = async (req, res) => {
         if (!post) throw fallo(404, 'Postulación no encontrada');
         if (post.tecnico_id !== req.usuario.id) throw fallo(403, 'No es tu postulación');
         if (post.estado !== 'pendiente') {
-            throw fallo(409, 'Solo puedes cancelar propuestas pendientes. Si ya fue aceptada, cancela el acuerdo desde el chat');
+            throw fallo(409, 'Solo puedes cancelar propuestas pendientes. Si ya fue aceptada, cancela el acuerdo');
         }
         await db.query('DELETE FROM postulaciones WHERE id = ?', [post.id]);
         return res.json({ mensaje: 'Propuesta cancelada' });
@@ -337,6 +473,7 @@ module.exports = {
     retirarPostulacion,
     rechazarPostulacion,
     cancelarAcuerdo,
+    cancelarPostulacionTecnico,
     obtenerMisPostulaciones,
     obtenerAgendaTecnico
 };

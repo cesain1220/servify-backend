@@ -15,6 +15,7 @@ const solicitudesRoutes = require('./routes/solicitudesRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const pagosRoutes = require('./routes/pagosRoutes');
+const reportesRoutes = require('./routes/reportesRoutes');
 const { stripeWebhook } = require('./controllers/pagosController');
 const registrarChatSocket = require('./chatSocket');
 
@@ -62,6 +63,7 @@ app.use('/api/solicitudes', solicitudesRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/pagos', pagosRoutes);
+app.use('/api/reportes', reportesRoutes);
 
 // Servidor HTTP + Socket.IO
 const server = http.createServer(app);

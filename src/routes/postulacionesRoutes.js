@@ -6,6 +6,7 @@ const {
     aceptarPostulacion,
     rechazarPostulacion,
     cancelarAcuerdo,
+    cancelarPostulacionTecnico,
     obtenerMisPostulaciones,
     retirarPostulacion,
     obtenerAgendaTecnico
@@ -19,6 +20,7 @@ router.get('/solicitud/:solicitudId', authMiddleware, listarPostulacionesDeSolic
 router.put('/:id/aceptar', authMiddleware, aceptarPostulacion);
 router.put('/:id/rechazar', authMiddleware, rechazarPostulacion);
 router.put('/:id/cancelar-acuerdo', authMiddleware, cancelarAcuerdo);
+router.put('/:id/cancelar-tecnico', authMiddleware, cancelarPostulacionTecnico);
 router.delete('/:id', authMiddleware, retirarPostulacion);
 
 module.exports = router;
