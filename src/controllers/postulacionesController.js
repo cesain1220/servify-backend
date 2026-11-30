@@ -1,4 +1,5 @@
 const db = require('../db');
+const { cancelarAcuerdoDe } = require('./chatController');
 
 // Error con código HTTP para cortar la ejecución limpiamente
 const fallo = (status, mensaje) => {
@@ -98,6 +99,7 @@ const listarPostulacionesDeSolicitud = async (req, res) => {
              LEFT JOIN conversaciones c
                     ON c.solicitud_id = p.solicitud_id
                    AND c.tecnico_id = p.tecnico_id
+                   AND c.activa = 1
              WHERE p.solicitud_id = ? AND p.estado <> 'rechazada'
              ORDER BY FIELD(p.estado, 'aceptada', 'pendiente'), p.creado_en DESC`,
             [solicitudId]
@@ -142,7 +144,7 @@ const aceptarPostulacion = async (req, res) => {
         await conn.query(
             `INSERT INTO conversaciones (cliente_id, tecnico_id, solicitud_id, activa)
              VALUES (?, ?, ?, 1)
-             ON DUPLICATE KEY UPDATE activa = 1`,
+             ON DUPLICATE KEY UPDATE activa = 1, oculta_cliente = 0, oculta_tecnico = 0, cancelada_por = NULL`,
             [sol.cliente_id, post.tecnico_id, sol.id]
         );
         const [[conv]] = await conn.query(
@@ -191,47 +193,17 @@ const rechazarPostulacion = async (req, res) => {
     }
 };
 
-// ---------- CLIENTE: cancelar el acuerdo (no se pusieron de acuerdo) ----------
+// ---------- CLIENTE: cancelar el acuerdo (deshabilita el chat sin borrarlo) ----------
 const cancelarAcuerdo = async (req, res) => {
-    const conn = await abrirConexion();
     try {
-        const { id } = req.params;
-        await conn.beginTransaction();
-
-        const [[post]] = await conn.query(
-            'SELECT id, solicitud_id, tecnico_id, estado FROM postulaciones WHERE id = ? FOR UPDATE',
-            [id]
-        );
-        if (!post) throw fallo(404, 'Postulación no encontrada');
-
-        const [[sol]] = await conn.query(
-            'SELECT id, cliente_id FROM solicitudes WHERE id = ? FOR UPDATE',
-            [post.solicitud_id]
-        );
-        if (sol.cliente_id !== req.usuario.id) throw fallo(403, 'No es tu solicitud');
-        if (post.estado !== 'aceptada') throw fallo(409, 'No hay un acuerdo activo con este técnico');
-
-        await conn.query(
-            "UPDATE postulaciones SET estado = 'rechazada', monto_final = NULL WHERE id = ?",
-            [post.id]
-        );
-        await conn.query(
-            "UPDATE solicitudes SET estado = 'pendiente', tecnico_id = NULL, monto_final = NULL WHERE id = ?",
-            [sol.id]
-        );
-
-        await conn.query(
-            'DELETE FROM conversaciones WHERE solicitud_id = ? AND tecnico_id = ?',
-            [sol.id, post.tecnico_id]
-        );
-
-        await conn.commit();
-        return res.json({ mensaje: 'Acuerdo cancelado y chat eliminado con éxito' });
+        await cancelarAcuerdoDe({
+            postulacionId: req.params.id,
+            usuarioId: req.usuario.id,
+            io: req.app.get('io')
+        });
+        return res.json({ mensaje: 'Acuerdo cancelado. Tu solicitud vuelve a estar disponible' });
     } catch (error) {
-        await conn.rollback();
         return responderError(res, error, 'Error interno al cancelar el acuerdo');
-    } finally {
-        if (conn.release) conn.release();
     }
 };
 
@@ -327,8 +299,8 @@ const cancelarPostulacionTecnico = async (req, res) => {
 
         // 3. Cerrar conversación activa
         await conn.query(
-            'UPDATE conversaciones SET activa = 0 WHERE solicitud_id = ? AND tecnico_id = ?',
-            [sol.id, tecnicoId]
+            'UPDATE conversaciones SET activa = 0, cancelada_por = ? WHERE solicitud_id = ? AND tecnico_id = ?',
+            [tecnicoId, sol.id, tecnicoId]
         );
 
         // 4. Notificar al cliente y a todos los administradores
@@ -432,6 +404,7 @@ const obtenerMisPostulaciones = async (req, res) => {
              LEFT JOIN conversaciones conv
                     ON conv.solicitud_id = p.solicitud_id
                    AND conv.tecnico_id = p.tecnico_id
+                   AND conv.activa = 1
              WHERE p.tecnico_id = ?
              ORDER BY p.creado_en DESC`,
             [req.usuario.id]
@@ -472,7 +445,7 @@ const obtenerAgendaTecnico = async (req, res) => {
              JOIN usuarios u ON u.id = s.cliente_id
              JOIN categorias c ON c.id = s.categoria_id
              LEFT JOIN conversaciones conv 
-                  ON conv.solicitud_id = s.id AND conv.tecnico_id = s.tecnico_id
+                  ON conv.solicitud_id = s.id AND conv.tecnico_id = s.tecnico_id AND conv.activa = 1
              WHERE s.tecnico_id = ?
                AND p.estado = 'aceptada'
                AND s.estado IN ('en_proceso', 'pendiente', 'completada')
