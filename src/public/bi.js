@@ -429,6 +429,7 @@ function renderAdminSolicitudesTable() {
         const matchSearch = !search ||
             (s.titulo || '').toLowerCase().includes(search) ||
             (s.cliente_nombre || '').toLowerCase().includes(search) ||
+            (s.tecnico_nombre || '').toLowerCase().includes(search) ||
             String(s.id).includes(search);
 
         return matchEst && matchSearch;
@@ -454,6 +455,7 @@ function renderAdminSolicitudesTable() {
         const desc = String(s.descripcion || '');
         const matchCliente = desc.match(/\[Cancelada por el cliente — Motivo:\s*([^\]]+)\]/i);
         const matchAdmin = desc.match(/\[Dada de baja por Administración — Motivo:\s*([^\]]+)\]/i);
+        const matchTecnico = desc.match(/\[Acuerdo cancelado por técnico \(([^)]+)\) — Motivo:\s*([^\]]+)\]/i);
 
         let estBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${escapeHtml(s.estado)}</span>`;
         if (['en_proceso', 'aceptada', 'aceptado'].includes(est)) estBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">En proceso</span>`;
@@ -462,11 +464,21 @@ function renderAdminSolicitudesTable() {
 
         const motivoTag = matchCliente
             ? `<span class="block text-[11px] font-semibold text-red-600 mt-0.5">Baja cliente: ${escapeHtml(matchCliente[1])}</span>`
-            : (matchAdmin ? `<span class="block text-[11px] font-semibold text-red-600 mt-0.5">Baja admin: ${escapeHtml(matchAdmin[1])}</span>` : '');
+            : (matchAdmin
+                ? `<span class="block text-[11px] font-semibold text-red-600 mt-0.5">Baja admin: ${escapeHtml(matchAdmin[1])}</span>`
+                : (matchTecnico ? `<span class="block text-[11px] font-semibold text-amber-700 mt-0.5">Canceló técnico (${escapeHtml(matchTecnico[1])}): ${escapeHtml(matchTecnico[2])}</span>` : ''));
+
+        const tecnicoInvolucrado = s.tecnico_nombre || (matchTecnico ? matchTecnico[1] : null);
+        const bloqueTecnico = tecnicoInvolucrado
+            ? `<div class="mt-1.5 pt-1.5 border-t border-servify-border/60 text-[11px] flex items-center justify-between gap-1">
+                <span class="text-sky-800 font-bold truncate">🔧 ${escapeHtml(tecnicoInvolucrado)}</span>
+                <button type="button" onclick="irAInvestigarUsuario('${escapeHtml(tecnicoInvolucrado)}')" class="text-red-600 hover:underline font-bold shrink-0 cursor-pointer">Banear/Ver</button>
+               </div>`
+            : `<div class="mt-1 text-[10px] text-servify-muted">Sin técnico asignado</div>`;
 
         const actionBtn = isCancelled
             ? `<span class="text-xs font-semibold text-servify-muted">Cancelada</span>`
-            : `<button type="button" onclick="openAuditModal(${s.id}, '${escapeHtml(s.cliente_nombre)}', 'Publicación #${s.id}', '${escapeHtml(s.titulo)}')" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">Dar de baja</button>`;
+            : `<button type="button" onclick="openAuditModal(${s.id}, '${escapeHtml(s.cliente_nombre)}', '${escapeHtml(tecnicoInvolucrado || 'Sin técnico')}', '${escapeHtml(s.titulo)}')" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">Dar de baja</button>`;
 
         return `
             <tr class="hover:bg-slate-50/90 transition">
@@ -476,7 +488,11 @@ function renderAdminSolicitudesTable() {
                     <span class="text-xs text-servify-muted line-clamp-1">${escapeHtml(desc.split('[')[0].trim())}</span>
                     ${motivoTag}
                 </td>
-                <td class="py-3.5 px-4 text-xs"><span class="font-bold text-servify-navy block">${escapeHtml(s.cliente_nombre)}</span><span class="text-servify-muted">${escapeHtml(s.cliente_correo || '')}</span></td>
+                <td class="py-3.5 px-4 text-xs">
+                    <span class="font-bold text-servify-navy block">👤 ${escapeHtml(s.cliente_nombre)}</span>
+                    <span class="text-servify-muted block">${escapeHtml(s.cliente_correo || '')}</span>
+                    ${bloqueTecnico}
+                </td>
                 <td class="py-3.5 px-4 text-xs font-semibold text-servify-navy">${escapeHtml(s.categoria_nombre)}</td>
                 <td class="py-3.5 px-4 text-right font-mono font-bold text-xs text-servify-navy">$${Number(s.presupuesto_estimado || 0).toFixed(2)}</td>
                 <td class="py-3.5 px-4 text-center">${estBadge}</td>
