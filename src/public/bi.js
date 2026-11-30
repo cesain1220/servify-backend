@@ -181,8 +181,17 @@ function renderAdminReportes() {
             ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Respondido</span>`
             : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pendiente respuesta</span>`;
 
-        const solInfo = r.solicitud_id
-            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700">SOL-${r.solicitud_id}: ${escapeHtml(r.solicitud_titulo || 'Solicitud')}</span>`
+        const refSolId = r.solicitud_id || r.ultima_solicitud?.id;
+        const refSolTitulo = r.solicitud_titulo || r.ultima_solicitud?.titulo;
+        const refTecNombre = r.sol_tecnico_nombre || r.ultima_solicitud?.tecnico_nombre;
+        const refTecTel = r.sol_tecnico_telefono || r.ultima_solicitud?.tecnico_telefono;
+        const etiquetaSol = r.solicitud_id ? 'Vinculada' : 'Última sol. del usuario';
+
+        const solInfo = refSolId
+            ? `<div class="rounded-lg bg-blue-50/90 border border-blue-100 px-2.5 py-1.5 text-[11px] text-blue-900 space-y-0.5">
+                <div><strong>${etiquetaSol}:</strong> SOL-${refSolId} · ${escapeHtml(refSolTitulo || 'Solicitud')}</div>
+                ${refTecNombre ? `<div><strong>Técnico involucrado:</strong> ${escapeHtml(refTecNombre)} ${refTecTel ? `(📞 ${escapeHtml(refTecTel)})` : ''}</div>` : ''}
+               </div>`
             : '';
 
         return `
@@ -206,7 +215,7 @@ function renderAdminReportes() {
                     <button type="button" onclick="irAInvestigarUsuario('${escapeHtml(r.usuario_nombre)}')" class="px-3 py-1.5 rounded-xl bg-white border border-servify-border hover:bg-slate-100 text-servify-navy text-xs font-bold cursor-pointer">
                         Ver perfil / Banear
                     </button>
-                    ${r.solicitud_id ? `<button type="button" onclick="irAInvestigarSolicitud(${r.solicitud_id})" class="px-3 py-1.5 rounded-xl bg-white border border-servify-border hover:bg-slate-100 text-blue-700 text-xs font-bold cursor-pointer">Ver SOL-${r.solicitud_id}</button>` : ''}
+                    ${refSolId ? `<button type="button" onclick="irAInvestigarSolicitud(${refSolId})" class="px-3 py-1.5 rounded-xl bg-white border border-servify-border hover:bg-slate-100 text-blue-700 text-xs font-bold cursor-pointer">Ver SOL-${refSolId}</button>` : ''}
                     <button type="button" onclick="openReportReplyModal(${r.id})" class="px-3.5 py-1.5 rounded-xl bg-servify-navy hover:bg-servify-navyLight text-white text-xs font-bold cursor-pointer">
                         Hilo y responder (${(r.mensajes || []).length})
                     </button>
@@ -220,11 +229,15 @@ function openReportReplyModal(reporteId) {
     if (!rep) return;
     activeReporteId = rep.id;
 
+    const refSolId = rep.solicitud_id || rep.ultima_solicitud?.id;
+    const refTecNombre = rep.sol_tecnico_nombre || rep.ultima_solicitud?.tecnico_nombre;
+
     document.getElementById('reportReplyTitle').textContent = `REP-${rep.id}: ${rep.asunto}`;
     document.getElementById('reportReplyMeta').innerHTML =
         `Usuario <strong>#${rep.usuario_id} ${escapeHtml(rep.usuario_nombre)}</strong> (${escapeHtml(rep.usuario_rol)}) · ` +
         `📧 ${escapeHtml(rep.usuario_correo || '')} · 📞 ${escapeHtml(rep.usuario_telefono || 'N/A')}` +
-        (rep.solicitud_id ? ` · Vinculado a <strong>SOL-${rep.solicitud_id}</strong>` : '');
+        (refSolId ? ` · Ref: <strong>SOL-${refSolId}</strong>` : '') +
+        (refTecNombre ? ` · Técnico: <strong>${escapeHtml(refTecNombre)}</strong>` : '');
     document.getElementById('reportReplyInput').value = '';
 
     document.getElementById('reportThreadBox').innerHTML = (rep.mensajes || []).map(m => {

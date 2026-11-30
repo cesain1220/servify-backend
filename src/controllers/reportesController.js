@@ -37,10 +37,12 @@ exports.crearReporteUsuario = async (req, res) => {
             return res.status(400).json({ ok: false, mensaje: 'El asunto y el mensaje son obligatorios' });
         }
 
+        const solIdLimpio = solicitud_id && Number(solicitud_id) > 0 ? Number(solicitud_id) : null;
+
         const [ins] = await db.query(
             `INSERT INTO reportes_soporte (usuario_id, solicitud_id, asunto, estado)
              VALUES (?, ?, ?, 'abierto')`,
-            [usuarioId, solicitud_id || null, asunto.trim()]
+            [usuarioId, solIdLimpio, asunto.trim()]
         );
 
         await db.query(
@@ -153,7 +155,7 @@ exports.responderReporte = async (req, res) => {
     }
 };
 
-// 4. Admin: listar todos los reportes con perfil del usuario y solicitud vinculada
+// 4. Admin: listar todos los reportes con perfil completo, solicitud vinculada o última actividad del usuario
 exports.obtenerTodosReportesAdmin = async (req, res) => {
     try {
         await asegurarTablaReportes();
@@ -167,15 +169,44 @@ exports.obtenerTodosReportesAdmin = async (req, res) => {
                     u.calificacion_promedio AS usuario_rating,
                     s.titulo AS solicitud_titulo,
                     s.estado AS solicitud_estado,
+                    s.cliente_id AS sol_cliente_id,
+                    s.tecnico_id AS sol_tecnico_id,
+                    cli.nombre AS sol_cliente_nombre,
+                    tec.nombre AS sol_tecnico_nombre,
+                    tec.telefono AS sol_tecnico_telefono,
                     (SELECT COUNT(*) FROM reportes_soporte r2 WHERE r2.usuario_id = r.usuario_id) AS total_reportes_usuario
              FROM reportes_soporte r
              JOIN usuarios u ON u.id = r.usuario_id
              LEFT JOIN solicitudes s ON s.id = r.solicitud_id
+             LEFT JOIN usuarios cli ON cli.id = s.cliente_id
+             LEFT JOIN usuarios tec ON tec.id = s.tecnico_id
              ORDER BY r.actualizado_en DESC
              LIMIT 100`
         );
 
         for (const rep of reportes) {
+            // Si el usuario no seleccionó solicitud_id, buscar su última solicitud o postulación como contexto automático
+            if (!rep.solicitud_id) {
+                const [[ultimaSol]] = await db.query(
+                    `SELECT s.id, s.titulo, s.estado,
+                            cli.nombre AS cliente_nombre,
+                            tec.id AS tecnico_id,
+                            tec.nombre AS tecnico_nombre,
+                            tec.telefono AS tecnico_telefono
+                     FROM solicitudes s
+                     LEFT JOIN usuarios cli ON cli.id = s.cliente_id
+                     LEFT JOIN usuarios tec ON tec.id = s.tecnico_id
+                     WHERE s.cliente_id = ? OR s.tecnico_id = ?
+                        OR EXISTS (SELECT 1 FROM postulaciones p WHERE p.solicitud_id = s.id AND p.tecnico_id = ?)
+                     ORDER BY s.id DESC
+                     LIMIT 1`,
+                    [rep.usuario_id, rep.usuario_id, rep.usuario_id]
+                );
+                if (ultimaSol) {
+                    rep.ultima_solicitud = ultimaSol;
+                }
+            }
+
             const [msgs] = await db.query(
                 `SELECT rm.id, rm.emisor_id, rm.es_admin, rm.mensaje, rm.creado_en, u.nombre AS emisor_nombre
                  FROM reportes_mensajes rm
