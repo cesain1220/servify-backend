@@ -20,8 +20,16 @@ const crearSolicitud = async (req, res) => {
             `INSERT INTO solicitudes
             (cliente_id, categoria_id, titulo, descripcion, presupuesto_estimado, latitud, longitud, direccion_texto, estado)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')`,
-            [cliente_id, categoria_id, titulo, descripcion, presupuesto || null,
-                latitud, longitud, direccion_texto || null]
+            [
+                cliente_id,
+                categoria_id,
+                titulo,
+                descripcion,
+                presupuesto || null,
+                latitud,
+                longitud,
+                direccion_texto || null
+            ]
         );
 
         console.log('[crearSolicitud v2] insertId:', resultado.insertId);
@@ -68,6 +76,10 @@ const obtenerSolicitudes = async (req, res) => {
                    SELECT 1 FROM postulaciones p
                    WHERE p.solicitud_id = s.id AND p.tecnico_id = ?
                )
+               AND NOT EXISTS (
+                   SELECT 1 FROM contrataciones_directas cd
+                   WHERE cd.solicitud_id = s.id
+               )
              ORDER BY ${tieneUbicacion ? 'distancia_km ASC' : 's.id DESC'}`,
             params
         );
@@ -86,27 +98,27 @@ const obtenerMisSolicitudes = async (req, res) => {
     try {
         const cliente_id = req.usuario.id;
 
-        // Unificamos solicitudes públicas y contrataciones directas del cliente (incluyendo motivo_rechazo y tecnico_nombre)
         const [rows] = await db.query(
-            `SELECT 
-                s.id, 
-                s.titulo, 
-                s.descripcion, 
-                s.presupuesto_estimado, 
-                s.estado, 
+            `SELECT
+                s.id,
+                s.titulo,
+                s.descripcion,
+                s.presupuesto_estimado,
+                s.estado,
                 s.creado_en,
                 c.nombre AS categoria_nombre,
                 (SELECT COUNT(*) FROM postulaciones p
                   WHERE p.solicitud_id = s.id AND p.estado IN ('pendiente','aceptada')) AS total_propuestas,
                 NULL AS motivo_rechazo,
-                NULL AS tecnico_nombre
+                NULL AS tecnico_nombre,
+                0 AS es_directa
              FROM solicitudes s
              JOIN categorias c ON c.id = s.categoria_id
              WHERE s.cliente_id = ?
 
              UNION ALL
 
-             SELECT 
+             SELECT
                 cd.id,
                 CONCAT('Contratación Directa: ', c.nombre) AS titulo,
                 cd.descripcion,
@@ -116,11 +128,13 @@ const obtenerMisSolicitudes = async (req, res) => {
                 c.nombre AS categoria_nombre,
                 0 AS total_propuestas,
                 cd.motivo_rechazo,
-                ut.nombre AS tecnico_nombre
+                ut.nombre AS tecnico_nombre,
+                1 AS es_directa
              FROM contrataciones_directas cd
              JOIN categorias c ON c.id = cd.categoria_id
              JOIN usuarios ut ON ut.id = cd.tecnico_id
              WHERE cd.cliente_id = ?
+               AND cd.estado <> 'aceptado'
 
              ORDER BY creado_en DESC`,
             [cliente_id, cliente_id]
@@ -171,7 +185,8 @@ const obtenerSolicitudPorId = async (req, res) => {
         }
 
         const [fotos] = await db.query(
-            'SELECT foto_url FROM fotos_solicitud WHERE solicitud_id = ?', [id]
+            'SELECT foto_url FROM fotos_solicitud WHERE solicitud_id = ?',
+            [id]
         );
         const [post] = await db.query(
             'SELECT id FROM postulaciones WHERE solicitud_id = ? AND tecnico_id = ?',
@@ -223,19 +238,11 @@ const cancelarSolicitudCliente = async (req, res) => {
 
         const nuevaDescripcion = `${solicitud.descripcion || ''}\n\n[Cancelada por el cliente — Motivo: ${razon}]`.trim();
 
-        try {
-            await db.query(
-                'UPDATE solicitudes SET estado = ?, descripcion = ? WHERE id = ?',
-                ['cancelado', nuevaDescripcion, id]
-            );
-        } catch (enumErr) {
-            await db.query(
-                'UPDATE solicitudes SET estado = ?, descripcion = ? WHERE id = ?',
-                ['cancelada', nuevaDescripcion, id]
-            );
-        }
+        await db.query(
+            "UPDATE solicitudes SET estado = 'cancelado', descripcion = ? WHERE id = ?",
+            [nuevaDescripcion, id]
+        );
 
-        // Notificar a todos los administradores sobre la baja reportada por el cliente
         try {
             const [[cliente]] = await db.query('SELECT nombre FROM usuarios WHERE id = ?', [cliente_id]);
             const [admins] = await db.query("SELECT id FROM usuarios WHERE LOWER(rol) = 'admin'");
@@ -284,7 +291,7 @@ const crearContratacionDirecta = async (req, res) => {
         }
 
         const [resultado] = await db.query(
-            `INSERT INTO contrataciones_directas 
+            `INSERT INTO contrataciones_directas
             (cliente_id, tecnico_id, categoria_id, descripcion, monto_acordado, estado)
             VALUES (?, ?, ?, ?, ?, 'pendiente')`,
             [cliente_id, tecnico_id, categoria_id, descripcion, monto_acordado || null]
@@ -309,11 +316,13 @@ const obtenerContratacionesTecnico = async (req, res) => {
         const tecnico_id = req.usuario.id;
 
         const [rows] = await db.query(
-            `SELECT 
+            `SELECT
                 cd.id,
                 cd.cliente_id,
                 cd.tecnico_id,
                 cd.categoria_id,
+                cd.solicitud_id,
+                conv.id AS conversacion_id,
                 cd.descripcion,
                 cd.monto_acordado,
                 cd.estado,
@@ -326,6 +335,10 @@ const obtenerContratacionesTecnico = async (req, res) => {
              FROM contrataciones_directas cd
              JOIN usuarios u ON cd.cliente_id = u.id
              JOIN categorias c ON cd.categoria_id = c.id
+             LEFT JOIN conversaciones conv
+               ON conv.solicitud_id = cd.solicitud_id
+              AND conv.tecnico_id = cd.tecnico_id
+              AND conv.activa = 1
              WHERE cd.tecnico_id = ?
                AND cd.estado != 'rechazado'
              ORDER BY cd.creado_en DESC`,
@@ -343,38 +356,121 @@ const obtenerContratacionesTecnico = async (req, res) => {
 };
 
 const responderContratacion = async (req, res) => {
+    const conn = await db.getConnection();
     try {
         const { id } = req.params;
-        const { estado, motivo } = req.body; // 'aceptado' o 'rechazado'
+        const { estado } = req.body;
+        const motivo = (req.body.motivo || '').trim();
 
         if (!['aceptado', 'rechazado'].includes(estado)) {
             return res.status(400).json({ mensaje: 'Estado no válido (debe ser aceptado o rechazado)' });
         }
-
-        if (estado === 'rechazado' && (!motivo || !motivo.trim())) {
+        if (estado === 'rechazado' && !motivo) {
             return res.status(400).json({ mensaje: 'Debes indicar el motivo del rechazo' });
         }
 
-        const motivoFinal = estado === 'rechazado' ? motivo.trim() : null;
+        await conn.beginTransaction();
 
-        const [resultado] = await db.query(
-            `UPDATE contrataciones_directas
-             SET estado = ?, motivo_rechazo = ?
-             WHERE id = ?`,
-            [estado, motivoFinal, id]
+        const [[cd]] = await conn.query(
+            'SELECT * FROM contrataciones_directas WHERE id = ? FOR UPDATE',
+            [id]
         );
-
-        if (resultado.affectedRows === 0) {
+        if (!cd) {
+            await conn.rollback();
             return res.status(404).json({ mensaje: 'Contratación directa no encontrada' });
         }
+        if (cd.tecnico_id !== req.usuario.id) {
+            await conn.rollback();
+            return res.status(403).json({ mensaje: 'Esta contratación no es para ti' });
+        }
+        if (cd.estado !== 'pendiente') {
+            await conn.rollback();
+            return res.status(409).json({ mensaje: 'Esta contratación ya fue respondida' });
+        }
 
-        return res.json({ ok: true, mensaje: `Contratación ${estado} con éxito` });
+        if (estado === 'rechazado') {
+            await conn.query(
+                "UPDATE contrataciones_directas SET estado = 'rechazado', motivo_rechazo = ? WHERE id = ?",
+                [motivo, id]
+            );
+            await conn.commit();
+            return res.json({ ok: true, mensaje: 'Contratación rechazada' });
+        }
+
+        const [[cli]] = await conn.query(
+            'SELECT latitud, longitud, direccion_texto FROM usuarios WHERE id = ?',
+            [cd.cliente_id]
+        );
+        const [[cat]] = await conn.query(
+            'SELECT nombre FROM categorias WHERE id = ?',
+            [cd.categoria_id]
+        );
+
+        const monto = Number(cd.monto_acordado) > 0 ? Number(cd.monto_acordado) : null;
+
+        const [sol] = await conn.query(
+            `INSERT INTO solicitudes
+             (cliente_id, categoria_id, titulo, descripcion, presupuesto_estimado, latitud, longitud, direccion_texto, estado, tecnico_id, monto_final)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'en_proceso', ?, ?)`,
+            [
+                cd.cliente_id,
+                cd.categoria_id,
+                `Contratación directa: ${cat?.nombre || 'Servicio'}`,
+                cd.descripcion,
+                monto,
+                cli?.latitud ?? 0,
+                cli?.longitud ?? 0,
+                cli?.direccion_texto || null,
+                cd.tecnico_id,
+                monto
+            ]
+        );
+
+        await conn.query(
+            `INSERT INTO postulaciones
+             (solicitud_id, tecnico_id, monto_propuesto, mensaje, estado, monto_final)
+             VALUES (?, ?, ?, 'Contratación directa solicitada por el cliente', 'aceptada', ?)`,
+            [sol.insertId, cd.tecnico_id, monto ?? 0, monto]
+        );
+
+        const [conv] = await conn.query(
+            'INSERT INTO conversaciones (cliente_id, tecnico_id, solicitud_id, activa) VALUES (?, ?, ?, 1)',
+            [cd.cliente_id, cd.tecnico_id, sol.insertId]
+        );
+
+        await conn.query(
+            "INSERT INTO mensajes (conversacion_id, emisor_id, contenido, tipo) VALUES (?, ?, ?, 'sistema')",
+            [conv.insertId, cd.tecnico_id, 'Contratación directa aceptada']
+        );
+
+        if (monto) {
+            await conn.query(
+                "INSERT INTO mensajes (conversacion_id, emisor_id, contenido, tipo) VALUES (?, ?, ?, 'sistema')",
+                [conv.insertId, cd.tecnico_id, `Acuerdo cerrado por $${monto.toFixed(2)}`]
+            );
+        }
+
+        await conn.query(
+            "UPDATE contrataciones_directas SET estado = 'aceptado', motivo_rechazo = NULL, solicitud_id = ? WHERE id = ?",
+            [sol.insertId, id]
+        );
+
+        await conn.commit();
+        return res.json({
+            ok: true,
+            mensaje: 'Contratación aceptada',
+            conversacion_id: conv.insertId,
+            solicitud_id: sol.insertId
+        });
     } catch (error) {
+        await conn.rollback();
         console.error('Error al responder contratación directa:', error);
         return res.status(500).json({
             mensaje: 'Error interno al responder contratación',
             detalle: error.sqlMessage || error.message
         });
+    } finally {
+        conn.release();
     }
 };
 
@@ -395,12 +491,12 @@ const iniciarCierre = async (req, res) => {
         const estadoPago = (metodo_pago === 'tarjeta') ? 'pagado' : 'pendiente';
 
         await db.query(
-            `UPDATE solicitudes 
-             SET estado = 'esperando_pago', 
-                 tecnico_id = COALESCE(tecnico_id, ?), 
-                 metodo_pago = ?, 
-                 estado_pago = ?, 
-                 codigo_qr_token = ? 
+            `UPDATE solicitudes
+             SET estado = 'esperando_pago',
+                 tecnico_id = COALESCE(tecnico_id, ?),
+                 metodo_pago = ?,
+                 estado_pago = ?,
+                 codigo_qr_token = ?
              WHERE id = ?`,
             [tecnico_id || null, metodo_pago, estadoPago, qrToken, id]
         );
@@ -506,7 +602,8 @@ const crearResena = async (req, res) => {
 
         if (solicitud_id) {
             const [[solicitud]] = await db.query(
-                'SELECT cliente_id, tecnico_id, estado FROM solicitudes WHERE id = ?', [solicitud_id]
+                'SELECT cliente_id, tecnico_id, estado FROM solicitudes WHERE id = ?',
+                [solicitud_id]
             );
 
             if (!solicitud) return res.status(404).json({ ok: false, mensaje: 'Solicitud no encontrada' });
@@ -556,7 +653,7 @@ const crearResena = async (req, res) => {
         );
 
         await db.query(
-            `UPDATE usuarios 
+            `UPDATE usuarios
              SET calificacion_promedio = (SELECT COALESCE(AVG(calificacion), 0.00) FROM resenas WHERE destinatario_id = ?)
              WHERE id = ?`,
             [destinatario_id, destinatario_id]
@@ -578,24 +675,24 @@ const obtenerGanancias = async (req, res) => {
 
         const [[r]] = await db.query(
             `SELECT
-        COALESCE(SUM(CASE WHEN ${SEMANA} THEN x.monto ELSE 0 END), 0) AS total_semana,
-        COUNT(CASE WHEN ${SEMANA} THEN 1 END) AS trabajos_semana,
-        COALESCE(SUM(CASE WHEN ${MES} THEN x.monto ELSE 0 END), 0) AS total_mes,
-        COUNT(CASE WHEN ${MES} THEN 1 END) AS trabajos_mes,
-        COALESCE(SUM(CASE WHEN ${ANTERIOR} THEN x.monto ELSE 0 END), 0) AS total_mes_anterior,
-        COALESCE(SUM(x.monto), 0) AS total_historico,
-        COUNT(*) AS trabajos_historico
-      FROM (
-        SELECT
-          COALESCE(s.completado_en, s.creado_en) AS fecha,
-          COALESCE(s.monto_final, p.monto_final, p.monto_propuesto, s.presupuesto_estimado, 0) AS monto
-        FROM solicitudes s
-        LEFT JOIN postulaciones p
-          ON p.solicitud_id = s.id AND p.estado = 'aceptada'
-        WHERE COALESCE(s.tecnico_id, p.tecnico_id) = ?
-          AND s.estado = 'completado'
-          AND s.estado_pago = 'pagado'
-      ) x`,
+                COALESCE(SUM(CASE WHEN ${SEMANA} THEN x.monto ELSE 0 END), 0) AS total_semana,
+                COUNT(CASE WHEN ${SEMANA} THEN 1 END) AS trabajos_semana,
+                COALESCE(SUM(CASE WHEN ${MES} THEN x.monto ELSE 0 END), 0) AS total_mes,
+                COUNT(CASE WHEN ${MES} THEN 1 END) AS trabajos_mes,
+                COALESCE(SUM(CASE WHEN ${ANTERIOR} THEN x.monto ELSE 0 END), 0) AS total_mes_anterior,
+                COALESCE(SUM(x.monto), 0) AS total_historico,
+                COUNT(*) AS trabajos_historico
+             FROM (
+                SELECT
+                  COALESCE(s.completado_en, s.creado_en) AS fecha,
+                  COALESCE(s.monto_final, p.monto_final, p.monto_propuesto, s.presupuesto_estimado, 0) AS monto
+                FROM solicitudes s
+                LEFT JOIN postulaciones p
+                  ON p.solicitud_id = s.id AND p.estado = 'aceptada'
+                WHERE COALESCE(s.tecnico_id, p.tecnico_id) = ?
+                  AND s.estado = 'completado'
+                  AND s.estado_pago = 'pagado'
+             ) x`,
             [req.usuario.id]
         );
 
@@ -645,6 +742,6 @@ module.exports = {
     iniciarCierre,
     validarQr,
     obtenerGanancias,
-    crearResena, 
+    crearResena,
     obtenerMiResena
 };

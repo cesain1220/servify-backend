@@ -53,7 +53,6 @@ const listarConversaciones = async (req, res) => {
     }
 };
 
-
 // Historial: solo lo posterior a lo que vacié
 const obtenerMensajes = async (req, res) => {
     try {
@@ -78,7 +77,9 @@ const obtenerMensajes = async (req, res) => {
             'SELECT estado, monto_final FROM solicitudes WHERE id = ?',
             [conv.solicitud_id]
         );
-        const acuerdoCerrado = Boolean(sol && (sol.monto_final != null || sol.estado === 'en_proceso' || sol.estado === 'completada'));
+        const acuerdoCerrado = Boolean(
+            sol && (sol.monto_final != null || sol.estado === 'en_proceso' || sol.estado === 'completado')
+        );
 
         return res.json({ activa: conv.activa === 1, acuerdoCerrado, mensajes });
     } catch (error) {
@@ -173,7 +174,15 @@ const cancelarAcuerdoDe = async ({ postulacionId, usuarioId, io }) => {
         if (post.estado !== 'aceptada') throw fallo(409, 'No hay un acuerdo activo');
 
         await conn.query("UPDATE postulaciones SET estado = 'rechazada', monto_final = NULL WHERE id = ?", [post.id]);
-        await conn.query("UPDATE solicitudes SET estado = 'pendiente', monto_final = NULL WHERE id = ?", [sol.id]);
+
+        const [[dir]] = await conn.query(
+            'SELECT id FROM contrataciones_directas WHERE solicitud_id = ?',
+            [sol.id]
+        );
+        await conn.query(
+            'UPDATE solicitudes SET estado = ?, monto_final = NULL WHERE id = ?',
+            [dir ? 'cancelado' : 'pendiente', sol.id]
+        );
 
         const [[conv]] = await conn.query(
             'SELECT id FROM conversaciones WHERE solicitud_id = ? AND tecnico_id = ?',

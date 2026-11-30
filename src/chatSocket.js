@@ -40,7 +40,8 @@ module.exports = (io) => {
         socket.on('enviar_mensaje', async ({ conversacionId, contenido } = {}, ack) => {
             try {
                 const texto = (contenido || '').trim();
-                if (!conversacionId || !texto) return ack?.({ ok: false, error: 'Mensaje vacio' });
+                if (!conversacionId) return ack?.({ ok: false, error: 'Conversación no válida' });
+                if (!texto) return ack?.({ ok: false, error: 'Mensaje vacío' });
                 if (texto.length > 2000) return ack?.({ ok: false, error: 'Mensaje demasiado largo' });
 
                 const conv = await obtenerConversacionDe(conversacionId, yoId);
