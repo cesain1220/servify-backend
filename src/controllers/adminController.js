@@ -511,7 +511,7 @@ exports.toggleBanUsuario = async (req, res) => {
     try {
       await db.query('UPDATE usuarios SET rol = ? WHERE id = ?', [nuevoRol, id]);
     } catch (enumErr) {
-      await db.query('UPDATE usuarios SET activo = ? WHERE id = ?', [banear ? 0 : 1, id]);
+      console.log('Aviso: rol no acepta "baneado" en ENUM, se registra suspensión por notificación:', enumErr.message);
     }
 
     try {
