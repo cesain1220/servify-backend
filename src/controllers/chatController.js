@@ -54,6 +54,7 @@ const listarConversaciones = async (req, res) => {
 };
 
 // Historial: solo lo posterior a lo que vacié
+// Historial: solo lo posterior a lo que vacié
 const obtenerMensajes = async (req, res) => {
     try {
         const { id } = req.params;
@@ -77,9 +78,15 @@ const obtenerMensajes = async (req, res) => {
             'SELECT estado, monto_final FROM solicitudes WHERE id = ?',
             [conv.solicitud_id]
         );
-        const acuerdoCerrado = Boolean(
-            sol && (sol.monto_final != null || sol.estado === 'en_proceso' || sol.estado === 'completado')
+        const [[ofertaAceptada]] = await db.query(
+            `SELECT id FROM mensajes
+             WHERE conversacion_id = ? AND tipo = 'oferta' AND estado_oferta = 'aceptada'
+             LIMIT 1`,
+            [id]
         );
+
+        const tieneMontoFinal = sol && sol.monto_final != null && Number(sol.monto_final) > 0;
+        const acuerdoCerrado = Boolean(tieneMontoFinal || ofertaAceptada);
 
         return res.json({ activa: conv.activa === 1, acuerdoCerrado, mensajes });
     } catch (error) {
