@@ -1,6 +1,5 @@
 const db = require('../db');
 
-// Crea la tabla de reportes bidireccionales si aún no existe en MySQL
 const asegurarTablaReportes = async () => {
     await db.query(`
         CREATE TABLE IF NOT EXISTS reportes_soporte (
@@ -61,15 +60,17 @@ exports.crearReporteUsuario = async (req, res) => {
     }
 };
 
-// 2. Usuario: listar mis reportes con todo su hilo de respuestas Admin <-> Usuario
+// 2. Usuario: listar mis reportes con todo su hilo de respuestas
 exports.obtenerMisReportes = async (req, res) => {
     try {
         await asegurarTablaReportes();
         const usuarioId = req.usuario.id;
 
         const [reportes] = await db.query(
-            `SELECT r.id, r.solicitud_id, r.asunto, r.estado, r.creado_en, r.actualizado_en
+            `SELECT r.id, r.solicitud_id, r.asunto, r.estado, r.creado_en, r.actualizado_en,
+                    s.titulo AS solicitud_titulo
              FROM reportes_soporte r
+             LEFT JOIN solicitudes s ON s.id = r.solicitud_id
              WHERE r.usuario_id = ?
              ORDER BY r.actualizado_en DESC`,
             [usuarioId]
@@ -127,7 +128,6 @@ exports.responderReporte = async (req, res) => {
             [nuevoEstado, id]
         );
 
-        // Si responde el admin, notificar al usuario dueño del reporte
         if (esAdmin) {
             try {
                 await db.query(
@@ -153,16 +153,24 @@ exports.responderReporte = async (req, res) => {
     }
 };
 
-// 4. Admin: listar todos los reportes en el panel BI
+// 4. Admin: listar todos los reportes con perfil del usuario y solicitud vinculada
 exports.obtenerTodosReportesAdmin = async (req, res) => {
     try {
         await asegurarTablaReportes();
 
         const [reportes] = await db.query(
             `SELECT r.id, r.usuario_id, r.solicitud_id, r.asunto, r.estado, r.creado_en, r.actualizado_en,
-                    u.nombre AS usuario_nombre, u.rol AS usuario_rol
+                    u.nombre AS usuario_nombre,
+                    u.correo AS usuario_correo,
+                    u.telefono AS usuario_telefono,
+                    u.rol AS usuario_rol,
+                    u.calificacion_promedio AS usuario_rating,
+                    s.titulo AS solicitud_titulo,
+                    s.estado AS solicitud_estado,
+                    (SELECT COUNT(*) FROM reportes_soporte r2 WHERE r2.usuario_id = r.usuario_id) AS total_reportes_usuario
              FROM reportes_soporte r
              JOIN usuarios u ON u.id = r.usuario_id
+             LEFT JOIN solicitudes s ON s.id = r.solicitud_id
              ORDER BY r.actualizado_en DESC
              LIMIT 100`
         );

@@ -136,7 +136,23 @@ async function fetchDashboardBIData() {
     }
 }
 
-// --- REPORTES BIDIRECCIONALES ---
+// --- REPORTES BIDIRECCIONALES CON IDENTIDAD DE USUARIO Y SOLICITUD ---
+function irAInvestigarUsuario(nombreUsuario) {
+    document.getElementById('reportReplyModal').classList.add('hidden');
+    switchModule('usuarios');
+    const searchInput = document.getElementById('searchAdminUser');
+    searchInput.value = nombreUsuario;
+    fetchAdminUsers();
+}
+
+function irAInvestigarSolicitud(solicitudId) {
+    document.getElementById('reportReplyModal').classList.add('hidden');
+    switchModule('solicitudes');
+    const searchInput = document.getElementById('searchAdminSol');
+    searchInput.value = String(solicitudId);
+    renderAdminSolicitudesTable();
+}
+
 async function fetchAdminReportes() {
     if (!authToken) return;
     try {
@@ -165,19 +181,34 @@ function renderAdminReportes() {
             ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Respondido</span>`
             : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pendiente respuesta</span>`;
 
+        const solInfo = r.solicitud_id
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700">SOL-${r.solicitud_id}: ${escapeHtml(r.solicitud_titulo || 'Solicitud')}</span>`
+            : '';
+
         return `
             <div class="rounded-2xl p-4 border border-servify-border bg-servify-bg/60 flex flex-col justify-between gap-3">
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-1.5">
-                        <span class="font-mono text-xs font-extrabold text-servify-navy">REP-${r.id} · ${escapeHtml(r.usuario_nombre)} (${escapeHtml(r.usuario_rol)})</span>
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-xs font-extrabold text-servify-navy">REP-${r.id} · Usuario #${r.usuario_id}</span>
                         ${badge}
                     </div>
-                    <p class="text-sm font-bold text-servify-navy">${escapeHtml(r.asunto)}</p>
-                    <p class="text-xs text-servify-muted mt-1 line-clamp-2">"${escapeHtml(ultimoMsg)}"</p>
+                    <div class="text-xs text-servify-navy font-semibold">
+                        ${escapeHtml(r.usuario_nombre)} <span class="text-servify-muted">(${escapeHtml(r.usuario_rol)} · ⭐ ${Number(r.usuario_rating || 5).toFixed(1)} · ${r.total_reportes_usuario || 1} reporte(s))</span>
+                    </div>
+                    <div class="text-[11px] text-servify-muted">
+                        📧 ${escapeHtml(r.usuario_correo || 'Sin correo')} · 📞 ${escapeHtml(r.usuario_telefono || 'Sin tel.')}
+                    </div>
+                    ${solInfo}
+                    <p class="text-sm font-bold text-servify-navy pt-1">${escapeHtml(r.asunto)}</p>
+                    <p class="text-xs text-servify-muted line-clamp-2">"${escapeHtml(ultimoMsg)}"</p>
                 </div>
-                <div class="flex justify-end">
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-servify-border/60">
+                    <button type="button" onclick="irAInvestigarUsuario('${escapeHtml(r.usuario_nombre)}')" class="px-3 py-1.5 rounded-xl bg-white border border-servify-border hover:bg-slate-100 text-servify-navy text-xs font-bold cursor-pointer">
+                        Ver perfil / Banear
+                    </button>
+                    ${r.solicitud_id ? `<button type="button" onclick="irAInvestigarSolicitud(${r.solicitud_id})" class="px-3 py-1.5 rounded-xl bg-white border border-servify-border hover:bg-slate-100 text-blue-700 text-xs font-bold cursor-pointer">Ver SOL-${r.solicitud_id}</button>` : ''}
                     <button type="button" onclick="openReportReplyModal(${r.id})" class="px-3.5 py-1.5 rounded-xl bg-servify-navy hover:bg-servify-navyLight text-white text-xs font-bold cursor-pointer">
-                        Ver hilo y responder (${(r.mensajes || []).length})
+                        Hilo y responder (${(r.mensajes || []).length})
                     </button>
                 </div>
             </div>`;
@@ -190,7 +221,10 @@ function openReportReplyModal(reporteId) {
     activeReporteId = rep.id;
 
     document.getElementById('reportReplyTitle').textContent = `REP-${rep.id}: ${rep.asunto}`;
-    document.getElementById('reportReplyMeta').textContent = `Enviado por ${rep.usuario_nombre} (${rep.usuario_rol})`;
+    document.getElementById('reportReplyMeta').innerHTML =
+        `Usuario <strong>#${rep.usuario_id} ${escapeHtml(rep.usuario_nombre)}</strong> (${escapeHtml(rep.usuario_rol)}) · ` +
+        `📧 ${escapeHtml(rep.usuario_correo || '')} · 📞 ${escapeHtml(rep.usuario_telefono || 'N/A')}` +
+        (rep.solicitud_id ? ` · Vinculado a <strong>SOL-${rep.solicitud_id}</strong>` : '');
     document.getElementById('reportReplyInput').value = '';
 
     document.getElementById('reportThreadBox').innerHTML = (rep.mensajes || []).map(m => {

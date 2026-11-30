@@ -274,7 +274,6 @@ const cancelarPostulacionTecnico = async (req, res) => {
             const razonPendiente = motivoRaw || 'Retirada por el técnico antes de acuerdo';
             await conn.query("UPDATE postulaciones SET estado = 'rechazada' WHERE id = ?", [post.id]);
 
-            // Registrar en notificaciones para el admin y para el cliente
             try {
                 await conn.query(
                     `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
@@ -332,7 +331,7 @@ const cancelarPostulacionTecnico = async (req, res) => {
             [sol.id, tecnicoId]
         );
 
-        // 4. Notificar al cliente y reportar a todos los administradores
+        // 4. Notificar al cliente y a todos los administradores
         try {
             await conn.query(
                 `INSERT INTO notificaciones (usuario_id, titulo, mensaje, leida, creado_en)
@@ -358,6 +357,52 @@ const cancelarPostulacionTecnico = async (req, res) => {
             }
         } catch (notifErr) {
             console.log('Aviso notificación cancelación acuerdo técnico:', notifErr.message);
+        }
+
+        // 5. Crear reporte formal en reportes_soporte para que el admin pueda responder o auditar al técnico
+        try {
+            await conn.query(`
+                CREATE TABLE IF NOT EXISTS reportes_soporte (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    usuario_id INT NOT NULL,
+                    solicitud_id INT NULL,
+                    asunto VARCHAR(180) NOT NULL,
+                    estado ENUM('abierto', 'respondido', 'cerrado') DEFAULT 'abierto',
+                    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                )
+            `);
+            await conn.query(`
+                CREATE TABLE IF NOT EXISTS reportes_mensajes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    reporte_id INT NOT NULL,
+                    emisor_id INT NOT NULL,
+                    es_admin TINYINT(1) DEFAULT 0,
+                    mensaje TEXT NOT NULL,
+                    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (reporte_id) REFERENCES reportes_soporte(id) ON DELETE CASCADE
+                )
+            `);
+            const [repIns] = await conn.query(
+                `INSERT INTO reportes_soporte (usuario_id, solicitud_id, asunto, estado)
+                 VALUES (?, ?, ?, 'abierto')`,
+                [
+                    tecnicoId,
+                    sol.id,
+                    `Cancelación de acuerdo activo en SOL-${sol.id} ("${sol.titulo}")`
+                ]
+            );
+            await conn.query(
+                `INSERT INTO reportes_mensajes (reporte_id, emisor_id, es_admin, mensaje)
+                 VALUES (?, ?, 0, ?)`,
+                [
+                    repIns.insertId,
+                    tecnicoId,
+                    `Motivo reportado por el técnico: ${motivoRaw}`
+                ]
+            );
+        } catch (repErr) {
+            console.log('Aviso al crear reporte automático:', repErr.message);
         }
 
         await conn.commit();
