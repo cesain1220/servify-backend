@@ -395,7 +395,13 @@ const obtenerMisPostulaciones = async (req, res) => {
     try {
         const [rows] = await db.query(
             `SELECT p.id, p.solicitud_id, s.titulo, c.nombre AS categoria_nombre,
-                    p.monto_propuesto, p.estado, s.estado AS estado_solicitud,
+                    p.monto_propuesto,
+                    COALESCE(
+                        NULLIF(s.monto_final, 0),
+                        NULLIF(p.monto_final, 0),
+                        p.monto_propuesto
+                    ) AS monto_final,
+                    p.estado, s.estado AS estado_solicitud,
                     p.acepta_presupuesto, p.creado_en,
                     conv.id AS conversacion_id
              FROM postulaciones p
@@ -414,7 +420,6 @@ const obtenerMisPostulaciones = async (req, res) => {
         return responderError(res, error, 'Error interno al listar tus postulaciones');
     }
 };
-
 // ---------- TÉCNICO: agenda de visitas y entregas ----------
 const obtenerAgendaTecnico = async (req, res) => {
     try {
