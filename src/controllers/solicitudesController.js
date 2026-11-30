@@ -107,6 +107,10 @@ const obtenerMisSolicitudes = async (req, res) => {
                 s.monto_final,
                 s.estado,
                 s.creado_en,
+                COALESCE(s.tecnico_id, cd.tecnico_id) AS tecnico_id,
+                s.estado_pago,
+                s.metodo_pago,
+                s.codigo_qr_token,
                 c.nombre AS categoria_nombre,
                 (SELECT COUNT(*) FROM postulaciones p
                   WHERE p.solicitud_id = s.id AND p.estado IN ('pendiente','aceptada')) AS total_propuestas,
@@ -114,6 +118,13 @@ const obtenerMisSolicitudes = async (req, res) => {
                 ut.nombre AS tecnico_nombre,
                 CASE WHEN cd.id IS NOT NULL THEN 1 ELSE 0 END AS es_directa,
                 conv.id AS conversacion_id,
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM resenas r
+                        WHERE r.autor_id = s.cliente_id AND r.solicitud_id = s.id
+                    ) THEN 1
+                    ELSE 0
+                END AS tiene_resena,
                 CASE
                     WHEN s.monto_final IS NOT NULL AND s.monto_final > 0 THEN 1
                     WHEN EXISTS (
@@ -141,12 +152,17 @@ const obtenerMisSolicitudes = async (req, res) => {
                 NULL AS monto_final,
                 cd.estado,
                 cd.creado_en,
+                cd.tecnico_id,
+                NULL AS estado_pago,
+                NULL AS metodo_pago,
+                NULL AS codigo_qr_token,
                 c.nombre AS categoria_nombre,
                 0 AS total_propuestas,
                 cd.motivo_rechazo,
                 ut.nombre AS tecnico_nombre,
                 1 AS es_directa,
                 NULL AS conversacion_id,
+                0 AS tiene_resena,
                 0 AS acuerdo_cerrado
              FROM contrataciones_directas cd
              JOIN categorias c ON c.id = cd.categoria_id
@@ -432,7 +448,6 @@ const responderContratacion = async (req, res) => {
         const montoTecnicoRaw = Number(req.body.monto_propuesto);
         const montoTecnico = !isNaN(montoTecnicoRaw) && montoTecnicoRaw > 0 ? montoTecnicoRaw : null;
 
-        // Si el técnico propone un monto distinto al del cliente, queda como oferta pendiente en el chat
         const hayContraoferta = montoTecnico != null && montoTecnico !== montoCliente;
         const montoFinalInicial = hayContraoferta ? null : montoCliente;
         const presupuestoSolicitud = montoTecnico ?? montoCliente;
@@ -522,6 +537,19 @@ const iniciarCierre = async (req, res) => {
     }
 
     try {
+        const [[solActual]] = await db.query(
+            `SELECT s.id, s.tecnico_id, cd.tecnico_id AS directa_tecnico_id
+             FROM solicitudes s
+             LEFT JOIN contrataciones_directas cd ON cd.solicitud_id = s.id
+             WHERE s.id = ?`,
+            [id]
+        );
+
+        if (!solActual) {
+            return res.status(404).json({ ok: false, mensaje: 'Solicitud no encontrada' });
+        }
+
+        const tecnicoResuelto = tecnico_id || solActual.tecnico_id || solActual.directa_tecnico_id || null;
         const qrToken = `SERVIFY-SOL-${id}-${crypto.randomBytes(8).toString('hex')}`;
         const estadoPago = (metodo_pago === 'tarjeta') ? 'pagado' : 'pendiente';
 
@@ -533,7 +561,7 @@ const iniciarCierre = async (req, res) => {
                  estado_pago = ?,
                  codigo_qr_token = ?
              WHERE id = ?`,
-            [tecnico_id || null, metodo_pago, estadoPago, qrToken, id]
+            [tecnicoResuelto, metodo_pago, estadoPago, qrToken, id]
         );
 
         return res.json({
