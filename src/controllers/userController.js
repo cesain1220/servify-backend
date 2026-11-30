@@ -268,6 +268,26 @@ exports.getUserProfile = async (req, res) => {
             console.log('Aviso: no se pudieron leer las reseñas:', e.message);
         }
 
+        // Portafolio de trabajos del técnico
+        let portafolio = [];
+        try {
+            const [fotosRows] = await db.query(
+                `SELECT id, foto_url, fecha_subida
+                 FROM portafolio_tecnico
+                 WHERE id_tecnico = ?
+                 ORDER BY fecha_subida DESC`,
+                [id]
+            );
+            portafolio = fotosRows.map(f => ({
+                id: Number(f.id),
+                foto_url: f.foto_url,
+                fecha_subida: f.fecha_subida
+            }));
+        } catch (e) {
+            console.log('Aviso: no se pudo leer portafolio:', e.message);
+        }
+
+
         return res.json({
             id: Number(usuario.id),
             nombreCompleto: usuario.nombreCompleto || 'Sin nombre',
@@ -278,6 +298,7 @@ exports.getUserProfile = async (req, res) => {
             calificacionPromedio: promedio,
             totalResenas,
             resenas,
+            portafolio,
             biografia: usuario.biografia,
             fotoUrl: usuario.fotoUrl,
             esVip: Number(usuario.esVip) || 0,
@@ -290,6 +311,29 @@ exports.getUserProfile = async (req, res) => {
     } catch (error) {
         console.error('Error al obtener perfil:', error);
         return res.status(500).json({ mensaje: 'Error interno del servidor', error: error.message });
+    }
+};
+
+// GET: Obtener portafolio público de un técnico por su ID
+exports.obtenerPortafolioPorTecnico = async (req, res) => {
+    try {
+        const tecnicoId = Number(req.params.tecnicoId);
+        if (!Number.isInteger(tecnicoId) || tecnicoId <= 0) {
+            return res.status(400).json({ mensaje: 'ID de técnico no válido' });
+        }
+
+        const [fotos] = await db.query(
+            `SELECT id, foto_url, fecha_subida
+             FROM portafolio_tecnico
+             WHERE id_tecnico = ?
+             ORDER BY fecha_subida DESC`,
+            [tecnicoId]
+        );
+
+        return res.status(200).json(fotos);
+    } catch (error) {
+        console.error('Error al obtener portafolio del técnico:', error);
+        return res.status(500).json({ mensaje: 'Error al consultar portafolio del técnico' });
     }
 };
 

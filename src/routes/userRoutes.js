@@ -45,8 +45,10 @@ router.delete('/portafolio/:fotoId', verificarToken, userController.eliminarFoto
 // Reseñas del usuario (ANTES de '/:id')
 router.get('/resenas', verificarToken, userController.obtenerResenasUsuario);
 
+router.get('/portafolio/:tecnicoId', userController.obtenerPortafolioPorTecnico);
 // Detalle individual
 router.get('/:id', userController.getUserProfile);
+
 
 // Estado VIP manual
 router.put('/:id/vip', verificarToken, userController.cambiarEstadoVip);
