@@ -391,10 +391,21 @@ const obtenerContratacionesTecnico = async (req, res) => {
              LEFT JOIN conversaciones conv
                ON conv.solicitud_id = cd.solicitud_id
               AND conv.tecnico_id = cd.tecnico_id
-              AND conv.activa = 1
              WHERE cd.tecnico_id = ?
-               AND LOWER(COALESCE(cd.estado, '')) NOT IN ('rechazado', 'rechazada', 'completado', 'completada', 'cancelado', 'cancelada')
-               AND LOWER(COALESCE(s.estado, '')) NOT IN ('completado', 'completada', 'cancelado', 'cancelada')
+               AND LOWER(COALESCE(cd.estado, '')) NOT IN (
+                   'rechazado', 'rechazada', 'cancelado', 'cancelada', 'completado', 'completada', 'finalizado', 'finalizada'
+               )
+               AND LOWER(COALESCE(s.estado, '')) NOT IN (
+                   'cancelado', 'cancelada', 'completado', 'completada', 'finalizado', 'finalizada'
+               )
+               AND COALESCE(conv.activa, 1) = 1
+               AND conv.cancelada_por IS NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM postulaciones p
+                   WHERE p.solicitud_id = cd.solicitud_id
+                     AND p.tecnico_id = cd.tecnico_id
+                     AND LOWER(COALESCE(p.estado, '')) IN ('rechazada', 'rechazado', 'cancelada', 'cancelado')
+               )
              ORDER BY cd.creado_en DESC`,
             [tecnico_id]
         );
