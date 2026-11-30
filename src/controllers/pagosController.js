@@ -44,8 +44,12 @@ const crearPaymentSheet = async (req, res) => {
             monto,
             solicitud_id = null,
             contratacion_directa_id = null,
-            tecnico_id = null
+            tecnico_id = null,
+            tipo_plan = null,
+            tipoPlan = null
         } = req.body;
+
+        const planNombre = (tipo_plan || tipoPlan || '').toString().trim();
 
         if (!monto || Number(monto) <= 0) {
             return res.status(400).json({ ok: false, mensaje: 'El monto debe ser mayor a 0' });
@@ -102,6 +106,7 @@ const crearPaymentSheet = async (req, res) => {
             },
             metadata: {
                 tipo,
+                tipo_plan: planNombre,
                 usuario_id: String(usuario_id),
                 tecnico_id: tecnico_id ? String(tecnico_id) : '',
                 solicitud_id: solicitud_id ? String(solicitud_id) : '',
@@ -162,17 +167,28 @@ const stripeWebhook = async (req, res) => {
 
     if (event.type === 'payment_intent.succeeded') {
         const pi = event.data.object;
-        const { tipo, usuario_id, tecnico_id, solicitud_id, contratacion_directa_id } = pi.metadata;
-        const montoDolares = (pi.amount_received / 100).toFixed(2);
+        const { tipo, tipo_plan, usuario_id, tecnico_id, solicitud_id, contratacion_directa_id } = pi.metadata;
+        const montoDolares = Number((pi.amount_received / 100).toFixed(2));
 
         try {
             if (tipo === 'vip') {
+                const planTexto = (tipo_plan || '').toString().trim();
+                const esSemanal = planTexto.toUpperCase().includes('SEMANAL') || montoDolares <= 4.5;
+                const planFinal = planTexto || (esSemanal ? 'Plan Semanal' : 'Plan Servify PRO');
+                const diasDuracion = esSemanal ? 7 : 30;
+
                 await db.query(
-                    `INSERT INTO suscripciones_vip (usuario_id, monto, transaccion_id, fecha_fin, estado)
-                     VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY), 'activa')`,
-                    [usuario_id, montoDolares, pi.id]
+                    `INSERT INTO suscripciones_vip (usuario_id, monto, transaccion_id, fecha_fin, estado, tipo_plan, metodo_pago)
+                     VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY), 'activa', ?, 'tarjeta')`,
+                    [usuario_id, montoDolares, pi.id, diasDuracion, planFinal]
                 );
-                await db.query('UPDATE usuarios SET es_vip = 1 WHERE id = ?', [usuario_id]);
+
+                await db.query(
+                    `UPDATE usuarios 
+                     SET es_vip = 1, tipo_plan = ?, fecha_vencimiento_vip = DATE_ADD(NOW(), INTERVAL ? DAY) 
+                     WHERE id = ?`,
+                    [planFinal, diasDuracion, usuario_id]
+                );
             } else if (tipo === 'servicio') {
                 await db.query(
                     `UPDATE pagos_servicios SET estado = 'completado' WHERE stripe_payment_intent_id = ?`,
