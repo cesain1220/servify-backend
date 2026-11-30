@@ -223,13 +223,22 @@ exports.getUserProfile = async (req, res) => {
             [id]
         );
 
-        // Trabajos completados
         const [[{ completados }]] = await db.query(
-            `SELECT COUNT(*) AS completados
-             FROM postulaciones p
-             JOIN solicitudes s ON s.id = p.solicitud_id
-             WHERE p.tecnico_id = ? AND p.estado = 'aceptada' AND s.estado = 'completado'`,
-            [id]
+            `SELECT
+                (
+                    SELECT COUNT(DISTINCT s.id)
+                    FROM postulaciones p
+                    JOIN solicitudes s ON s.id = p.solicitud_id
+                    WHERE p.tecnico_id = ?
+                      AND LOWER(COALESCE(p.estado, '')) IN ('aceptada', 'aceptado', 'completada', 'completado')
+                      AND LOWER(COALESCE(s.estado, '')) IN ('completado', 'completada', 'finalizado', 'finalizada')
+                ) + (
+                    SELECT COUNT(*)
+                    FROM contrataciones_directas cd
+                    WHERE cd.tecnico_id = ?
+                      AND LOWER(COALESCE(cd.estado, '')) IN ('completado', 'completada', 'finalizado', 'finalizada')
+                ) AS completados`,
+            [id, id]
         );
 
         // Reseñas
