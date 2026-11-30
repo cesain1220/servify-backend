@@ -205,7 +205,21 @@ const obtenerSolicitudPorId = async (req, res) => {
                     (SELECT COALESCE(AVG(calificacion), 0) FROM resenas WHERE destinatario_id = u.id) AS cliente_calificacion,
                     (SELECT COUNT(*) FROM resenas WHERE destinatario_id = u.id) AS cliente_total_resenas,
                     c.nombre AS categoria_nombre, s.titulo, s.descripcion,
-                    s.presupuesto_estimado, s.direccion_texto, s.estado, s.creado_en,
+                    s.presupuesto_estimado,
+                    COALESCE(
+                        NULLIF(s.monto_final, 0),
+                        (SELECT NULLIF(p.monto_final, 0) FROM postulaciones p WHERE p.solicitud_id = s.id AND p.estado = 'aceptada' LIMIT 1),
+                        (SELECT NULLIF(p.monto_propuesto, 0) FROM postulaciones p WHERE p.solicitud_id = s.id AND p.estado = 'aceptada' LIMIT 1),
+                        s.presupuesto_estimado
+                    ) AS monto_final,
+                    COALESCE(
+                        s.tecnico_id,
+                        (SELECT p.tecnico_id FROM postulaciones p WHERE p.solicitud_id = s.id AND p.estado = 'aceptada' LIMIT 1)
+                    ) AS tecnico_id,
+                    s.estado_pago,
+                    s.metodo_pago,
+                    s.codigo_qr_token,
+                    s.direccion_texto, s.estado, s.creado_en,
                     s.latitud, s.longitud,
                     ${tieneUbicacion ? SQL_DISTANCIA : 'NULL'} AS distancia_km
              FROM solicitudes s
