@@ -387,12 +387,14 @@ const obtenerContratacionesTecnico = async (req, res) => {
              FROM contrataciones_directas cd
              JOIN usuarios u ON cd.cliente_id = u.id
              JOIN categorias c ON cd.categoria_id = c.id
+             LEFT JOIN solicitudes s ON s.id = cd.solicitud_id
              LEFT JOIN conversaciones conv
                ON conv.solicitud_id = cd.solicitud_id
               AND conv.tecnico_id = cd.tecnico_id
               AND conv.activa = 1
              WHERE cd.tecnico_id = ?
-               AND cd.estado != 'rechazado'
+               AND LOWER(COALESCE(cd.estado, '')) NOT IN ('rechazado', 'rechazada', 'completado', 'completada', 'cancelado', 'cancelada')
+               AND LOWER(COALESCE(s.estado, '')) NOT IN ('completado', 'completada', 'cancelado', 'cancelada')
              ORDER BY cd.creado_en DESC`,
             [tecnico_id]
         );
