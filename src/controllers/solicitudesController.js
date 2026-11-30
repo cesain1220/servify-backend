@@ -134,7 +134,8 @@ const obtenerMisSolicitudes = async (req, res) => {
              JOIN categorias c ON c.id = cd.categoria_id
              JOIN usuarios ut ON ut.id = cd.tecnico_id
              WHERE cd.cliente_id = ?
-               AND cd.estado <> 'aceptado'
+               AND cd.estado = 'pendiente'
+               AND cd.solicitud_id IS NULL
 
              ORDER BY creado_en DESC`,
             [cliente_id, cliente_id]
@@ -290,11 +291,14 @@ const crearContratacionDirecta = async (req, res) => {
             return res.status(400).json({ mensaje: 'Faltan campos obligatorios (tecnico_id, categoria_id, descripcion)' });
         }
 
+        const montoNum = Number(monto_acordado);
+        const montoValido = !isNaN(montoNum) && montoNum > 0 ? montoNum : null;
+
         const [resultado] = await db.query(
             `INSERT INTO contrataciones_directas
             (cliente_id, tecnico_id, categoria_id, descripcion, monto_acordado, estado)
             VALUES (?, ?, ?, ?, ?, 'pendiente')`,
-            [cliente_id, tecnico_id, categoria_id, descripcion, monto_acordado || null]
+            [cliente_id, tecnico_id, categoria_id, descripcion, montoValido]
         );
 
         return res.status(201).json({
@@ -406,7 +410,14 @@ const responderContratacion = async (req, res) => {
             [cd.categoria_id]
         );
 
-        const monto = Number(cd.monto_acordado) > 0 ? Number(cd.monto_acordado) : null;
+        const montoCliente = Number(cd.monto_acordado) > 0 ? Number(cd.monto_acordado) : null;
+        const montoTecnicoRaw = Number(req.body.monto_propuesto);
+        const montoTecnico = !isNaN(montoTecnicoRaw) && montoTecnicoRaw > 0 ? montoTecnicoRaw : null;
+
+        // Si el técnico propone un monto distinto al del cliente, queda como oferta pendiente en el chat
+        const hayContraoferta = montoTecnico != null && montoTecnico !== montoCliente;
+        const montoFinalInicial = hayContraoferta ? null : montoCliente;
+        const presupuestoSolicitud = montoTecnico ?? montoCliente;
 
         const [sol] = await conn.query(
             `INSERT INTO solicitudes
@@ -417,12 +428,12 @@ const responderContratacion = async (req, res) => {
                 cd.categoria_id,
                 `Contratación directa: ${cat?.nombre || 'Servicio'}`,
                 cd.descripcion,
-                monto,
+                presupuestoSolicitud,
                 cli?.latitud ?? 0,
                 cli?.longitud ?? 0,
                 cli?.direccion_texto || null,
                 cd.tecnico_id,
-                monto
+                montoFinalInicial
             ]
         );
 
@@ -430,7 +441,7 @@ const responderContratacion = async (req, res) => {
             `INSERT INTO postulaciones
              (solicitud_id, tecnico_id, monto_propuesto, mensaje, estado, monto_final)
              VALUES (?, ?, ?, 'Contratación directa solicitada por el cliente', 'aceptada', ?)`,
-            [sol.insertId, cd.tecnico_id, monto ?? 0, monto]
+            [sol.insertId, cd.tecnico_id, presupuestoSolicitud ?? 0, montoFinalInicial]
         );
 
         const [conv] = await conn.query(
@@ -443,10 +454,16 @@ const responderContratacion = async (req, res) => {
             [conv.insertId, cd.tecnico_id, 'Contratación directa aceptada']
         );
 
-        if (monto) {
+        if (hayContraoferta) {
+            await conn.query(
+                `INSERT INTO mensajes (conversacion_id, emisor_id, contenido, tipo, monto, estado_oferta)
+                 VALUES (?, ?, ?, 'oferta', ?, 'pendiente')`,
+                [conv.insertId, cd.tecnico_id, `Propuesta de oferta: $${montoTecnico.toFixed(2)}`, montoTecnico]
+            );
+        } else if (montoFinalInicial != null && montoFinalInicial > 0) {
             await conn.query(
                 "INSERT INTO mensajes (conversacion_id, emisor_id, contenido, tipo) VALUES (?, ?, ?, 'sistema')",
-                [conv.insertId, cd.tecnico_id, `Acuerdo cerrado por $${monto.toFixed(2)}`]
+                [conv.insertId, cd.tecnico_id, `Acuerdo cerrado por $${montoFinalInicial.toFixed(2)}`]
             );
         }
 
