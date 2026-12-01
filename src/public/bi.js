@@ -1005,15 +1005,5 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnCancelReportReply').addEventListener('click', () => document.getElementById('reportReplyModal').classList.add('hidden'));
     document.getElementById('btnSendReportReply').addEventListener('click', sendReportReply);
 
-    document.getElementById('btnExportCSV').addEventListener('click', () => {
-        if (!biPayload?.tecnicos) return;
-        const headers = ['ID', 'Tecnico', 'Categoria', 'Plan', 'Tarifa_USD', 'Trabajos', 'Calificacion', 'Estado'];
-        const rows = biPayload.tecnicos.map(t => [t.id, `"${t.nombre}"`, `"${t.categoria}"`, t.plan, Number(t.monto).toFixed(2), t.solicitudes, t.rating, t.estado]);
-        const link = document.createElement('a');
-        link.setAttribute('href', encodeURI('data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n')));
-        link.setAttribute('download', 'Servify_BI_Reporte_Real.csv');
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    });
-
     refreshAllData();
 });
