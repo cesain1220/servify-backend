@@ -24,8 +24,9 @@ router.get('/usuarios', authMiddleware, isAdmin, adminController.getUsuarios);
 router.put('/usuarios/:id/rol', authMiddleware, isAdmin, adminController.cambiarRolUsuario);
 router.put('/usuarios/:id/ban', authMiddleware, isAdmin, adminController.toggleBanUsuario);
 
-// Moderación de solicitudes / peticiones
+// Moderación de solicitudes / peticiones y reseñas
 router.get('/solicitudes', authMiddleware, isAdmin, adminController.getSolicitudesAdmin);
 router.put('/solicitudes/:id/cancelar', authMiddleware, isAdmin, adminController.cancelarSolicitudAdmin);
+router.delete('/resenas/:id', authMiddleware, isAdmin, adminController.eliminarResenaAdmin);
 
 module.exports = router;

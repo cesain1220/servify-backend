@@ -544,3 +544,58 @@ exports.toggleBanUsuario = async (req, res) => {
     });
   }
 };
+
+// 7. Eliminar una reseña ofensiva o inapropiada desde administración
+exports.eliminarResenaAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const resenaId = Number(id);
+
+    if (!resenaId || resenaId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID de reseña inválido'
+      });
+    }
+
+    const [[resena]] = await db.query(
+      'SELECT id, destinatario_id FROM resenas WHERE id = ?',
+      [resenaId]
+    );
+
+    if (!resena) {
+      return res.status(404).json({
+        success: false,
+        message: 'Reseña no encontrada'
+      });
+    }
+
+    await db.query('DELETE FROM resenas WHERE id = ?', [resenaId]);
+
+    if (resena.destinatario_id) {
+      try {
+        await db.query(
+          `UPDATE usuarios u
+           SET u.calificacion_promedio = COALESCE((
+             SELECT ROUND(AVG(r.calificacion), 1)
+             FROM resenas r
+             WHERE r.destinatario_id = u.id
+           ), 5.0)
+           WHERE u.id = ?`,
+          [resena.destinatario_id]
+        );
+      } catch (_) {}
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Reseña #${resenaId} eliminada correctamente`
+    });
+  } catch (error) {
+    console.error('Error al eliminar reseña:', error);
+    return res.status(500).json({
+      success: false,
+      message: `Error al eliminar reseña: ${error.message}`
+    });
+  }
+};
