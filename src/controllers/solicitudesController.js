@@ -59,7 +59,9 @@ const obtenerSolicitudes = async (req, res) => {
         }
 
         const tieneUbicacion = !isNaN(lat) && !isNaN(lng);
-        const params = tieneUbicacion ? [lat, lng, lat, req.usuario.id] : [req.usuario.id];
+        const params = tieneUbicacion
+            ? [lat, lng, lat, req.usuario.id, req.usuario.id]
+            : [req.usuario.id, req.usuario.id];
 
         const [rows] = await db.query(
             `SELECT s.id, s.cliente_id, u.nombre AS cliente_nombre,
@@ -79,6 +81,10 @@ const obtenerSolicitudes = async (req, res) => {
                AND NOT EXISTS (
                    SELECT 1 FROM contrataciones_directas cd
                    WHERE cd.solicitud_id = s.id
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM solicitudes_ignoradas si
+                   WHERE si.solicitud_id = s.id AND si.tecnico_id = ?
                )
              ORDER BY ${tieneUbicacion ? 'distancia_km ASC' : 's.id DESC'}`,
             params
@@ -820,6 +826,31 @@ const obtenerMiResena = async (req, res) => {
     }
 };
 
+const ignorarSolicitud = async (req, res) => {
+    try {
+        const tecnicoId = req.usuario.id;
+        const solicitudId = parseInt(req.params.id, 10);
+
+        if (!solicitudId) {
+            return res.status(400).json({ ok: false, mensaje: 'ID de solicitud inválido' });
+        }
+
+        await db.query(
+            'INSERT IGNORE INTO solicitudes_ignoradas (tecnico_id, solicitud_id) VALUES (?, ?)',
+            [tecnicoId, solicitudId]
+        );
+
+        return res.json({ ok: true, mensaje: 'Solicitud ignorada' });
+    } catch (error) {
+        console.error('Error al ignorar solicitud:', error);
+        return res.status(500).json({
+            ok: false,
+            mensaje: 'Error interno al ignorar solicitud',
+            detalle: error.sqlMessage || error.message
+        });
+    }
+};
+
 module.exports = {
     crearSolicitud,
     obtenerSolicitudes,
@@ -830,6 +861,7 @@ module.exports = {
     obtenerContratacionesTecnico,
     responderContratacion,
     iniciarCierre,
+    ignorarSolicitud,
     validarQr,
     obtenerGanancias,
     crearResena,

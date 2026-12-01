@@ -59,4 +59,6 @@ router.get('/ganancias', authMiddleware, obtenerGanancias);
 // Nota: Esta ruta con parametro :id debe ir al final para no colisionar con /mias o /directas
 router.get('/:id', authMiddleware, obtenerSolicitudPorId);
 
+router.post('/:id/ignorar', authMiddleware, ignorarSolicitud);
+
 module.exports = router;
