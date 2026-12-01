@@ -30,25 +30,71 @@ const asegurarTablaReportes = async () => {
 exports.crearReporteUsuario = async (req, res) => {
     try {
         await asegurarTablaReportes();
-        const usuarioId = req.usuario.id;
+        const usuarioId = Number(req.usuario.id);
         const { asunto, mensaje, solicitud_id } = req.body;
 
-        if (!asunto || !mensaje || !mensaje.trim()) {
+        if (!asunto || !asunto.trim() || !mensaje || !mensaje.trim()) {
             return res.status(400).json({ ok: false, mensaje: 'El asunto y el mensaje son obligatorios' });
         }
 
+        const asuntoLimpio = asunto.trim();
+        const mensajeLimpio = mensaje.trim();
         const solIdLimpio = solicitud_id && Number(solicitud_id) > 0 ? Number(solicitud_id) : null;
+
+        // Evitar que el mismo usuario envíe exactamente el mismo reporte repetido en menos de 2 minutos
+        const [[duplicado]] = await db.query(
+            `SELECT id FROM reportes_soporte
+             WHERE usuario_id = ?
+               AND LOWER(TRIM(asunto)) = LOWER(?)
+               AND COALESCE(solicitud_id, 0) = COALESCE(?, 0)
+               AND creado_en >= (NOW() - INTERVAL 2 MINUTE)
+             LIMIT 1`,
+            [usuarioId, asuntoLimpio, solIdLimpio]
+        );
+
+        if (duplicado) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'Ya enviaste un reporte con este mismo asunto recientemente'
+            });
+        }
+
+        // Si se vincula una solicitud, verificar que exista y que el usuario no intente reportarse a sí mismo sin contraparte
+        let solIdFinal = null;
+        if (solIdLimpio) {
+            const [[sol]] = await db.query(
+                `SELECT s.id, s.cliente_id, s.tecnico_id,
+                        (SELECT p.tecnico_id FROM postulaciones p
+                         WHERE p.solicitud_id = s.id AND LOWER(p.estado) = 'aceptada'
+                         LIMIT 1) AS post_tecnico_id
+                 FROM solicitudes s
+                 WHERE s.id = ?
+                 LIMIT 1`,
+                [solIdLimpio]
+            );
+
+            if (sol) {
+                const tecRef = sol.tecnico_id || sol.post_tecnico_id;
+                const esAutoReporteSinContraparte =
+                    Number(sol.cliente_id) === usuarioId &&
+                    (!tecRef || Number(tecRef) === usuarioId);
+
+                if (!esAutoReporteSinContraparte) {
+                    solIdFinal = sol.id;
+                }
+            }
+        }
 
         const [ins] = await db.query(
             `INSERT INTO reportes_soporte (usuario_id, solicitud_id, asunto, estado)
              VALUES (?, ?, ?, 'abierto')`,
-            [usuarioId, solIdLimpio, asunto.trim()]
+            [usuarioId, solIdFinal, asuntoLimpio]
         );
 
         await db.query(
             `INSERT INTO reportes_mensajes (reporte_id, emisor_id, es_admin, mensaje)
              VALUES (?, ?, 0, ?)`,
-            [ins.insertId, usuarioId, mensaje.trim()]
+            [ins.insertId, usuarioId, mensajeLimpio]
         );
 
         return res.status(201).json({
@@ -185,7 +231,14 @@ exports.obtenerTodosReportesAdmin = async (req, res) => {
         );
 
         for (const rep of reportes) {
-            // Si el usuario no seleccionó solicitud_id, buscar su última solicitud o postulación como contexto automático
+            // Si la solicitud vinculada apunta al mismo usuario como técnico y reportante, limpiamos el técnico para no mostrar auto-reporte
+            if (rep.sol_tecnico_id && Number(rep.sol_tecnico_id) === Number(rep.usuario_id)) {
+                rep.sol_tecnico_id = null;
+                rep.sol_tecnico_nombre = null;
+                rep.sol_tecnico_telefono = null;
+            }
+
+            // Si el usuario no seleccionó solicitud_id, buscar su última solicitud o postulación con contraparte real
             if (!rep.solicitud_id) {
                 const [[ultimaSol]] = await db.query(
                     `SELECT s.id, s.titulo, s.estado,
@@ -196,13 +249,18 @@ exports.obtenerTodosReportesAdmin = async (req, res) => {
                      FROM solicitudes s
                      LEFT JOIN usuarios cli ON cli.id = s.cliente_id
                      LEFT JOIN usuarios tec ON tec.id = s.tecnico_id
-                     WHERE s.cliente_id = ? OR s.tecnico_id = ?
-                        OR EXISTS (SELECT 1 FROM postulaciones p WHERE p.solicitud_id = s.id AND p.tecnico_id = ?)
+                     WHERE (s.cliente_id = ? OR s.tecnico_id = ?
+                        OR EXISTS (SELECT 1 FROM postulaciones p WHERE p.solicitud_id = s.id AND p.tecnico_id = ?))
+                       AND NOT (s.cliente_id = ? AND COALESCE(s.tecnico_id, 0) = ?)
                      ORDER BY s.id DESC
                      LIMIT 1`,
-                    [rep.usuario_id, rep.usuario_id, rep.usuario_id]
+                    [rep.usuario_id, rep.usuario_id, rep.usuario_id, rep.usuario_id, rep.usuario_id]
                 );
                 if (ultimaSol) {
+                    if (ultimaSol.tecnico_id && Number(ultimaSol.tecnico_id) === Number(rep.usuario_id)) {
+                        ultimaSol.tecnico_nombre = null;
+                        ultimaSol.tecnico_telefono = null;
+                    }
                     rep.ultima_solicitud = ultimaSol;
                 }
             }

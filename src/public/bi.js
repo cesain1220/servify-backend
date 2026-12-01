@@ -58,7 +58,6 @@ function getTrimestreFromDate(rawDate) {
 function matchesTrimestre(rawDate, filtroTrimestre) {
     if (!filtroTrimestre || filtroTrimestre === 'ALL') return true;
     const q = getTrimestreFromDate(rawDate);
-    // Si el registro no trae fecha válida, no lo oculta para no perder datos sin timestamp
     return !q || q === filtroTrimestre;
 }
 
@@ -228,7 +227,6 @@ async function fetchAdminReportes() {
         const json = await resp.json();
         if (!resp.ok || !json.success) return;
 
-        // Más recientes primero
         adminReportesList = (json.reportes || []).sort((a, b) =>
             new Date(b.actualizado_en || b.creado_en || b.id) - new Date(a.actualizado_en || a.creado_en || a.id) || Number(b.id) - Number(a.id)
         );
@@ -380,7 +378,6 @@ async function fetchAdminUsers() {
         });
         const json = await resp.json();
         if (!resp.ok || !json.success) throw new Error(json.message || 'Error al cargar usuarios');
-        // Más recientes (ID más alto) primero
         adminUsersList = (json.usuarios || []).sort((a, b) => Number(b.id) - Number(a.id));
         renderAdminUsersTable();
     } catch (err) {
@@ -745,6 +742,26 @@ function renderCancelledRequests(canceladas) {
     }).join('');
 }
 
+async function deleteReviewAdmin(reviewId) {
+    if (!reviewId) return;
+    const confirmar = window.confirm(`¿Seguro que deseas eliminar la reseña #${reviewId}? Esta acción no se puede deshacer.`);
+    if (!confirmar) return;
+
+    try {
+        const resp = await fetch(`${apiBaseUrl}/api/admin/resenas/${reviewId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const json = await resp.json();
+        if (!resp.ok || !json.success) throw new Error(json.message || 'No se pudo eliminar la reseña');
+
+        showToast(json.message || `Reseña #${reviewId} eliminada.`);
+        await refreshAllData();
+    } catch (err) {
+        showToast(`Error: ${err.message}`);
+    }
+}
+
 function renderReviews(resenas) {
     const filtradas = resenas.filter(r =>
         (currentFilters.category === 'ALL' || (r.categoria || '').toLowerCase() === currentFilters.category.toLowerCase()) &&
@@ -766,8 +783,10 @@ function renderReviews(resenas) {
         const estrellas = Array.from({ length: 5 }, (_, i) => `<span class="${i < r.calificacion ? 'text-amber-400' : 'text-slate-600'}">★</span>`).join('');
         const yaCancelada = ['cancelado', 'cancelada'].includes((r.solicitud_estado || '').toLowerCase());
         const botonAuditar = (esBaja && r.solicitud_id && !yaCancelada)
-            ? `<button type="button" onclick="openAuditModal(${r.solicitud_id}, '${escapeHtml(r.cliente_nombre)}', '${escapeHtml(r.tecnico_nombre)}', '${escapeHtml(r.comentario)}')" class="mt-2.5 inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40 cursor-pointer">Auditar servicio</button>`
+            ? `<button type="button" onclick="openAuditModal(${r.solicitud_id}, '${escapeHtml(r.cliente_nombre)}', '${escapeHtml(r.tecnico_nombre)}', '${escapeHtml(r.comentario)}')" class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40 cursor-pointer">Auditar servicio</button>`
             : '';
+
+        const botonEliminarResena = `<button type="button" onclick="deleteReviewAdmin(${r.id})" class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-red-500/30 text-slate-200 hover:text-red-200 border border-white/15 cursor-pointer transition">Eliminar reseña</button>`;
 
         return `
             <div class="rounded-2xl p-4 border ${esBaja ? 'border-red-500/70 bg-servify-navyDark/90' : 'border-white/10 bg-servify-navyDark/70'} flex flex-col justify-between">
@@ -776,7 +795,7 @@ function renderReviews(resenas) {
                     <p class="text-sm font-semibold text-white leading-snug">${escapeHtml(r.comentario)}</p>
                     <p class="text-xs text-slate-400 mt-1.5">${escapeHtml(r.cliente_nombre)} sobre ${escapeHtml(r.tecnico_nombre)}</p>
                 </div>
-                <div>${botonAuditar}</div>
+                <div class="mt-2.5 flex flex-wrap items-center gap-2">${botonAuditar}${botonEliminarResena}</div>
             </div>`;
     }).join('');
 }
@@ -854,7 +873,7 @@ function updateDashboardUI() {
     document.getElementById('kpiTecnicosVip').textContent = vipCount;
     document.getElementById('kpiTotalTecnicos').textContent = `de ${totalTechScope} técnicos`;
     document.getElementById('kpiSolicitudes').textContent = solTotal;
-    document.getElementById('kpiSolicitudesSub').innerHTML = `<strong class="text-amber-600">${solPend} pendientes</strong> · <strong class="text-blue-600">${solProc} activas</strong> · <strong class="text-emerald-600">${solComp} listas</strong>`;
+    document.getElementById('kpiSolicitudesSub').innerHTML = `<strong class="text-amber-600">${solPend} pendientes</strong> · <strong class="text-blue-600">${solProc} activas</strong> · <strong class="text-emerald-600">${solComp} completadas</strong>`;
     document.getElementById('kpiUsuariosTotales').textContent = hasAnyFilter ? techsByCatAndPlan.length : kpis.total_usuarios;
     document.getElementById('kpiUsuariosSub').innerHTML = hasAnyFilter
         ? `Especialistas filtrados`
@@ -985,16 +1004,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnCloseReportReply').addEventListener('click', () => document.getElementById('reportReplyModal').classList.add('hidden'));
     document.getElementById('btnCancelReportReply').addEventListener('click', () => document.getElementById('reportReplyModal').classList.add('hidden'));
     document.getElementById('btnSendReportReply').addEventListener('click', sendReportReply);
-
-    document.getElementById('btnExportCSV').addEventListener('click', () => {
-        if (!biPayload?.tecnicos) return;
-        const headers = ['ID', 'Tecnico', 'Categoria', 'Plan', 'Tarifa_USD', 'Trabajos', 'Calificacion', 'Estado'];
-        const rows = biPayload.tecnicos.map(t => [t.id, `"${t.nombre}"`, `"${t.categoria}"`, t.plan, Number(t.monto).toFixed(2), t.solicitudes, t.rating, t.estado]);
-        const link = document.createElement('a');
-        link.setAttribute('href', encodeURI('data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n')));
-        link.setAttribute('download', 'Servify_BI_Reporte_Real.csv');
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    });
 
     refreshAllData();
 });
