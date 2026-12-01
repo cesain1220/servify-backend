@@ -11,6 +11,7 @@ const {
     obtenerContratacionesTecnico,
     responderContratacion,
     iniciarCierre,
+    ignorarSolicitud,
     validarQr,
     crearResena, 
     obtenerGanancias,
