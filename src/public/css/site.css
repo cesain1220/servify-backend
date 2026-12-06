@@ -561,6 +561,8 @@ h2 { line-height: 1.2; letter-spacing: -.04em; }
 .registration-status:empty { display: none; }
 .category-retry { min-height: 44px; margin-top: 5px; padding: 4px 0; border: 0; color: var(--teal-deep); background: transparent; font-size: var(--type-ui); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .profile-description { margin: 12px 0 0; color: var(--muted); font-size: var(--type-reading); line-height: 1.6; }
+.verification-status { margin: 0 0 18px; padding: 12px 14px; border-left: 3px solid var(--teal-deep); border-radius: 0 10px 10px 0; color: var(--ink); background: rgba(57, 214, 195, .1); font-size: var(--type-ui); line-height: 1.55; }
+:root[data-theme="dark"] .verification-status { border-left-color: #59d7c7; color: #e4f0f3; background: #183541; }
 :root[data-theme="dark"] .account-mode-switch { background: #0b1c2a; }
 :root[data-theme="dark"] .account-mode-switch button { color: #c1d0d9; }
 :root[data-theme="dark"] .account-mode-switch button.is-active { color: #edf6f9; background: #193143; }

@@ -409,12 +409,14 @@ function renderProfile(profile) {
         ? [
             [membership, 'Plan actual'],
             [rating, 'Calificación'],
-            [profile.especialidad || profile.oficio || 'Por completar', 'Especialidad']
+            [profile.especialidad || profile.oficio || 'Por completar', 'Especialidad'],
+            [imageUrl ? 'Agregada' : 'Pendiente', 'Foto de perfil']
         ]
         : [
             ['Cliente', 'Tipo de cuenta'],
             [profile.telefono || 'Pendiente', 'Teléfono'],
-            [profile.direccion_texto || 'No registrada', 'Ubicación']
+            [profile.direccion_texto || 'No registrada', 'Ubicación'],
+            [imageUrl ? 'Agregada' : 'Pendiente', 'Foto de perfil']
         ];
     if (isTech && profile.anos_experiencia != null && profile.anos_experiencia !== '') {
         metrics.push([String(profile.anos_experiencia), 'Años de experiencia']);
@@ -433,6 +435,9 @@ function renderProfile(profile) {
     document.getElementById('accountMetrics').innerHTML = metrics.map(([value, label]) => `
         <div class="metric-tile"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>
     `).join('');
+    document.getElementById('verificationStatus').textContent = isTech
+        ? 'La verificación de foto con detección de parpadeo (CameraX + ML Kit) se completa en la aplicación móvil. Este resumen web no muestra ni modifica el resultado.'
+        : 'La validación de foto y parpadeo corresponde a perfiles profesionales y se completa desde la aplicación móvil.';
 }
 
 function renderActivity(items, emptyMessage) {
