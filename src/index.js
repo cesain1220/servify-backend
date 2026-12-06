@@ -35,6 +35,9 @@ app.use(express.json());
 
 // Servir archivos estáticos del Dashboard BI Web
 app.use(express.static(path.join(__dirname, 'public')));
+app.get('/login', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public/login.html'));
+});
 app.get('/bi', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/bi.html'));
 });

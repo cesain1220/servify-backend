@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071a2c" id="themeColorMeta">
+    <meta name="description" content="Servify conecta clientes con técnicos y profesionales confiables en El Salvador. Encuentra ayuda local para tu hogar y tus proyectos.">
+    <title>Servify — Tu próximo servicio, resuelto</title>
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('servify-theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        } catch {
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/js/campaign-config.js" defer></script>
+    <script src="/js/site.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="site-header">
+        <div class="container nav-wrap">
+            <a class="brand" href="/" aria-label="Servify, inicio">
+                <span class="brand-symbol" aria-hidden="true">S</span>
+                <span>servify<span class="brand-period">.</span></span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Abrir menú">
+                <span></span><span></span>
+            </button>
+            <nav class="nav-links" id="primaryNav" aria-label="Navegación principal">
+                <a href="#como-funciona">Cómo funciona</a>
+                <a href="#planes">Planes</a>
+                <a href="#campana">La campaña</a>
+                <a class="nav-account" href="#mi-cuenta">Mi cuenta</a>
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Activar modo oscuro" aria-pressed="false" title="Activar modo oscuro">
+                    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"/></svg>
+                    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+                    <span class="theme-toggle-text">Oscuro</span>
+                </button>
+                <a class="nav-admin" href="/bi">Admin</a>
+                <a class="button button-nav" data-campaign-link="playStore" href="#" aria-disabled="true">
+                    Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="contenido">
+        <section class="hero" id="inicio">
+            <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+            <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+            <div class="container hero-layout">
+                <div class="hero-copy" data-reveal>
+                    <p class="eyebrow"><span class="eyebrow-pulse"></span> Hecho para El Salvador</p>
+                    <h1>Tu próximo servicio,<br><span>resuelto.</span></h1>
+                    <p class="hero-lede">Conecta con técnicos y profesionales de confianza para el hogar, tu negocio y todo lo que sigue.</p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">
+                            Descarga Servify <span aria-hidden="true">↗</span><small class="link-status"></small>
+                        </a>
+                        <a class="button button-quiet" href="#como-funciona">Explorar la plataforma <span aria-hidden="true">↓</span></a>
+                    </div>
+                    <div class="hero-proof">
+                        <span class="proof-stars" aria-hidden="true">✦ ✦ ✦</span>
+                        <span>Servicios locales. Conexiones más simples.</span>
+                    </div>
+                </div>
+
+                <div class="hero-art" role="img" aria-label="Vista previa ilustrativa de Servify con mapa de profesionales, chat y perfil verificado">
+                    <div class="orbit orbit-one" aria-hidden="true"></div>
+                    <div class="orbit orbit-two" aria-hidden="true"></div>
+                    <div class="phone-shell">
+                        <div class="phone-notch" aria-hidden="true"></div>
+                        <div class="phone-screen">
+                            <div class="phone-topline">
+                                <span class="mini-brand"><span class="mini-symbol">S</span> servify</span>
+                                <span class="avatar-dot" aria-hidden="true">M</span>
+                            </div>
+                            <p class="phone-greeting">Hola, María <span aria-hidden="true">✦</span></p>
+                            <p class="phone-subtitle">¿Qué necesitas resolver?</p>
+                            <div class="phone-search"><span aria-hidden="true">⌕</span> Busca un servicio</div>
+                            <div class="phone-label">Categorías populares</div>
+                            <div class="phone-categories">
+                                <span><b>⌁</b> Hogar</span><span><b>ϟ</b> Electricidad</span>
+                                <span><b>◉</b> Plomería</span><span><b>⌘</b> Tecnología</span>
+                            </div>
+                            <div class="phone-map">
+                                <span class="map-road road-one"></span><span class="map-road road-two"></span>
+                                <span class="map-pin pin-one">✦</span><span class="map-pin pin-two">✦</span>
+                                <span class="map-pin pin-three">✦</span><span class="map-you">Tú</span>
+                                <span class="map-caption">Profesionales cerca de ti</span>
+                            </div>
+                            <div class="phone-pro">
+                                <div class="pro-avatar">JR</div>
+                                <div><b>José R.</b><small>Electricista · ★ 4.9</small></div>
+                                <span class="pro-verified" aria-label="Perfil verificado">✓</span>
+                            </div>
+                            <div class="phone-tabbar"><span>⌂<small>Inicio</small></span><span>♡<small>Guardados</small></span><span>▤<small>Solicitudes</small></span><span>◯<small>Perfil</small></span></div>
+                        </div>
+                    </div>
+                    <div class="float-badge badge-nearby"><span class="badge-icon">⌖</span><span><b>Técnicos cerca</b><small>Encuentra talento local</small></span></div>
+                    <div class="float-badge badge-verify"><span class="badge-check">✓</span><span><b>Perfil verificado</b><small>Validación con parpadeo</small></span></div>
+                    <div class="float-badge badge-chat"><span class="chat-dots">•••</span><span><b>Chat y solicitudes</b><small>Todo en un mismo lugar</small></span></div>
+                    <span class="hero-spark spark-one" aria-hidden="true">✳</span>
+                    <span class="hero-spark spark-two" aria-hidden="true">✦</span>
+                </div>
+            </div>
+            <div class="hero-bottom-line" aria-hidden="true"></div>
+        </section>
+
+        <section class="trust-strip" aria-label="Características principales">
+            <div class="container trust-inner">
+                <span>Un solo lugar para conectar</span>
+                <i aria-hidden="true"></i><span>Profesionales locales</span>
+                <i aria-hidden="true"></i><span>Coordinación desde la app</span>
+                <i aria-hidden="true"></i><span>Perfiles con verificación</span>
+            </div>
+        </section>
+
+        <section class="section section-how" id="como-funciona">
+            <div class="container">
+                <div class="section-intro">
+                    <p class="eyebrow eyebrow-dark">Una conexión que sí avanza</p>
+                    <h2>De “necesito ayuda”<br> a <span>“ya está resuelto”.</span></h2>
+                    <p>Servify acerca a quienes buscan un servicio con las personas que saben hacerlo. Sin vueltas innecesarias.</p>
+                </div>
+                <div class="steps-grid">
+                    <article class="step-card" data-reveal>
+                        <div class="step-icon step-icon-teal" aria-hidden="true">01</div>
+                        <h3>Cuéntanos qué necesitas</h3>
+                        <p>Elige una categoría, comparte los detalles y crea tu solicitud desde la aplicación.</p>
+                        <button class="text-action" type="button" data-mobile-action="Crear una solicitud">Crear solicitud <span aria-hidden="true">↗</span></button>
+                    </article>
+                    <article class="step-card step-card-raised">
+                        <div class="step-icon step-icon-amber" aria-hidden="true">02</div>
+                        <h3>Conecta con profesionales</h3>
+                        <p>Explora técnicos cercanos, revisa sus perfiles y coordina los detalles por mensajería.</p>
+                        <button class="text-action" type="button" data-mobile-action="Explorar profesionales">Encontrar profesionales <span aria-hidden="true">↗</span></button>
+                    </article>
+                    <article class="step-card" data-reveal>
+                        <div class="step-icon step-icon-lilac" aria-hidden="true">03</div>
+                        <h3>Coordina y da seguimiento</h3>
+                        <p>Consulta el avance de tus solicitudes y mantén la conversación en un mismo lugar.</p>
+                        <button class="text-action" type="button" data-mobile-action="Coordinar un servicio">Ver mis servicios <span aria-hidden="true">↗</span></button>
+                    </article>
+                </div>
+                <div class="verification-panel" data-reveal>
+                    <div class="verification-visual" aria-hidden="true">
+                        <div class="scan-ring"><span class="scan-eye"></span><span class="scan-eye"></span><span class="scan-smile"></span></div>
+                        <span class="scan-corner corner-tl"></span><span class="scan-corner corner-tr"></span>
+                        <span class="scan-corner corner-bl"></span><span class="scan-corner corner-br"></span>
+                        <span class="scan-status"><b>✓</b> Perfil validado</span>
+                    </div>
+                    <div class="verification-copy">
+                        <p class="eyebrow">Confianza que se ve</p>
+                        <h3>Una verificación pensada para personas reales.</h3>
+                        <p>Al crear su perfil, los profesionales pueden completar una validación de foto con detección de parpadeo. La app usa CameraX y ML Kit para guiar la captura y comprobar el gesto en el dispositivo.</p>
+                        <div class="tech-tags"><span>CameraX</span><span>ML Kit</span><span>Detección de parpadeo</span></div>
+                        <small class="privacy-note">La verificación ayuda a validar la captura de perfil; no sustituye otras medidas de confianza o seguridad.</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-plans" id="planes">
+            <div class="container">
+                <div class="section-intro section-intro-center">
+                    <p class="eyebrow eyebrow-dark">Un Servify para cada necesidad</p>
+                    <h2>Empieza por lo que <span>necesitas.</span></h2>
+                    <p>Elige tu forma de participar. Los planes y precios vigentes se muestran en la aplicación antes de confirmar.</p>
+                </div>
+                <div class="plans-grid">
+                    <article class="plan-card" data-reveal>
+                        <div class="plan-top"><span class="plan-icon">⌂</span><span class="plan-label">Para encontrar ayuda</span></div>
+                        <h3>Cliente</h3>
+                        <p class="plan-description">Publica lo que necesitas y encuentra profesionales para tu hogar o proyecto.</p>
+                        <ul>
+                            <li>Explorar perfiles profesionales</li>
+                            <li>Crear y seguir solicitudes</li>
+                            <li>Coordinar por mensajería</li>
+                        </ul>
+                        <button class="button button-outline" type="button" data-mobile-action="Empezar como cliente">Ver en la aplicación <span aria-hidden="true">↗</span></button>
+                    </article>
+                    <article class="plan-card" data-reveal>
+                        <div class="plan-top"><span class="plan-icon plan-icon-amber">✦</span><span class="plan-label">Para ofrecer tu talento</span></div>
+                        <h3>Profesional</h3>
+                        <p class="plan-description">Crea tu perfil y conecta con nuevas solicitudes de trabajo.</p>
+                        <ul>
+                            <li>Perfil con oficio y experiencia</li>
+                            <li>Explorar y responder solicitudes</li>
+                            <li>Gestionar agenda y servicios</li>
+                        </ul>
+                        <button class="button button-outline" type="button" data-mobile-action="Empezar como profesional">Ver en la aplicación <span aria-hidden="true">↗</span></button>
+                    </article>
+                    <article class="plan-card plan-card-featured" data-reveal>
+                        <div class="plan-ribbon">Más visibilidad</div>
+                        <div class="plan-top"><span class="plan-icon plan-icon-dark">↗</span><span class="plan-label">Para impulsar tu perfil</span></div>
+                        <h3>Profesional PRO</h3>
+                        <p class="plan-description">Opciones de membresía para profesionales que buscan destacar en Servify.</p>
+                        <ul>
+                            <li>Beneficios asociados a membresía</li>
+                            <li>Más exposición dentro de la plataforma</li>
+                            <li>Consulta el plan disponible en la app</li>
+                        </ul>
+                        <button class="button button-primary" type="button" data-mobile-action="Consultar planes PRO">Consultar en la app <span aria-hidden="true">↗</span></button>
+                    </article>
+                </div>
+                <p class="plans-disclaimer">Las funciones y condiciones pueden variar según el rol y el plan activo en la aplicación.</p>
+            </div>
+        </section>
+
+        <section class="campaign-section" id="campana">
+            <div class="container campaign-layout">
+                <div class="campaign-copy" data-reveal>
+                    <p class="eyebrow">Mira Servify en acción</p>
+                    <h2>Una nueva forma de resolver lo cotidiano.</h2>
+                    <p>Descubre cómo clientes y profesionales pueden encontrarse, conversar y coordinar servicios con Servify.</p>
+                    <div class="campaign-links">
+                        <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Google Play <span aria-hidden="true">↗</span><small class="link-status"></small></a>
+                        <a class="button button-social" data-campaign-link="instagram" href="#" aria-disabled="true">Instagram <span aria-hidden="true">↗</span><small class="link-status"></small></a>
+                        <a class="campaign-apk" data-campaign-link="apk" href="#" aria-disabled="true">Descargar APK directamente <span aria-hidden="true">↓</span><small class="link-status"></small></a>
+                    </div>
+                </div>
+                <div class="video-card" data-reveal>
+                    <div class="video-topline"><span><i></i> VIDEO DE CAMPAÑA</span><span>01:00</span></div>
+                    <div class="video-frame" id="campaignVideo" aria-label="Video publicitario de Servify">
+                        <div class="video-placeholder">
+                            <span class="video-play" aria-hidden="true">▶</span>
+                            <b>Tu historia de Servify va aquí</b>
+                            <span>Configura un enlace de YouTube o un archivo MP4</span>
+                        </div>
+                    </div>
+                    <div class="video-caption"><span>Servify · Conecta con profesionales locales</span><span class="video-caption-mark">S</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section account-section" id="mi-cuenta">
+            <div class="container account-layout">
+                <div class="account-intro" data-reveal>
+                    <p class="eyebrow eyebrow-dark">Tu espacio Servify</p>
+                    <h2>Consulta tu cuenta.<br><span>Las acciones, en la app.</span></h2>
+                    <p>Inicia sesión para ver tu perfil y actividad reciente. Esta página es de solo lectura: para crear solicitudes, conversar o gestionar servicios, continúa desde la aplicación móvil.</p>
+                    <div class="readonly-note"><span aria-hidden="true">◉</span><span><b>Modo solo lectura</b><small>Tus datos se consultan desde tu cuenta autenticada.</small></span></div>
+                    <a class="account-admin-link" href="/bi">¿Administras Servify? Ir al Dashboard BI <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="account-card" data-reveal>
+                    <form id="accountLoginForm" class="account-login">
+                        <div class="account-card-heading">
+                            <span class="account-lock" aria-hidden="true">⌑</span>
+                            <div><h3>Mi cuenta</h3><p>Accede con la cuenta de tu aplicación.</p></div>
+                        </div>
+                        <label for="accountEmail">Correo electrónico</label>
+                        <input id="accountEmail" name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
+                        <label for="accountPassword">Contraseña</label>
+                        <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+                        <p class="form-message" id="accountMessage" role="alert" hidden></p>
+                        <button class="button button-primary account-submit" id="accountSubmit" type="submit">Iniciar sesión <span aria-hidden="true">→</span></button>
+                        <small class="account-security">Tu contraseña se envía al inicio de sesión seguro de Servify y no se guarda en esta página.</small>
+                    </form>
+                    <div class="account-dashboard" id="accountDashboard" aria-live="polite" hidden>
+                        <div class="account-card-heading">
+                            <span class="account-lock account-lock-success" aria-hidden="true">✓</span>
+                            <div><h3>Tu resumen</h3><p id="accountSubtitle">Datos de tu cuenta Servify</p></div>
+                            <button class="logout-button" id="accountLogout" type="button">Salir</button>
+                        </div>
+                        <div class="profile-summary" id="profileSummary"></div>
+                        <div class="account-metrics" id="accountMetrics"></div>
+                        <div class="activity-heading"><h4>Actividad reciente</h4><span>Solo lectura</span></div>
+                        <div class="activity-list" id="activityList"></div>
+                        <p class="account-data-message" id="accountDataMessage" role="status" hidden></p>
+                        <button class="button button-mobile-action" type="button" data-mobile-action="Continuar en Servify">Continuar en la aplicación <span aria-hidden="true">↗</span></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="final-cta">
+            <div class="container final-cta-inner" data-reveal>
+                <div><p class="eyebrow">Hazlo más fácil</p><h2>Lo que necesitas.<br><span>Más cerca.</span></h2></div>
+                <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Descargar Servify <span aria-hidden="true">↗</span><small class="link-status"></small></a>
+            </div>
+            <span class="cta-orb" aria-hidden="true"></span>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-main">
+            <a class="brand brand-footer" href="/" aria-label="Servify, inicio"><span class="brand-symbol" aria-hidden="true">S</span><span>servify<span class="brand-period">.</span></span></a>
+            <p>Conectamos personas con profesionales locales.</p>
+            <div class="footer-links">
+                <a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><a href="#mi-cuenta">Mi cuenta</a>
+                <a href="/login">Acceso admin</a><a href="/bi">Dashboard BI</a>
+            </div>
+        </div>
+        <div class="container footer-bottom"><span>© <span id="currentYear"></span> Servify. Todos los derechos reservados.</span><span class="health-status" id="healthStatus" role="status" aria-live="polite"><i aria-hidden="true"></i> Conectando servicios…</span></div>
+    </footer>
+
+    <a class="floating-download" data-campaign-link="playStore" href="#" aria-label="Descargar la aplicación Servify" aria-disabled="true">
+        <span aria-hidden="true">↓</span><span class="floating-download-text">Descargar app</span><small class="link-status"></small>
+    </a>
+
+    <div class="modal-backdrop" id="appPrompt" hidden>
+        <section class="app-prompt" role="dialog" aria-modal="true" aria-labelledby="appPromptTitle" aria-describedby="appPromptCopy">
+            <button class="modal-close" id="closeAppPrompt" type="button" aria-label="Cerrar">×</button>
+            <span class="prompt-icon" aria-hidden="true">↗</span>
+            <p class="eyebrow eyebrow-dark">Continúa en tu móvil</p>
+            <h2 id="appPromptTitle">Esta acción se hace en la app Servify.</h2>
+            <p id="appPromptCopy">Descarga Servify para solicitar servicios, conversar y gestionar tu actividad de forma segura.</p>
+            <div class="prompt-actions">
+                <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Descargar en Google Play <small class="link-status"></small></a>
+                <a class="button button-outline" data-campaign-link="apk" href="#" aria-disabled="true">Descargar APK <small class="link-status"></small></a>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

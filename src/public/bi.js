@@ -123,6 +123,9 @@ async function handleAdminLogin() {
         });
         const data = await resp.json();
         if (!resp.ok || !data.token) throw new Error(data.mensaje || data.message || 'Credenciales incorrectas');
+        if (String(data.usuario?.rol || '').toLowerCase() !== 'admin') {
+            throw new Error('Esta cuenta no tiene permisos de administrador.');
+        }
 
         apiBaseUrl = baseInput;
         authToken = data.token;
