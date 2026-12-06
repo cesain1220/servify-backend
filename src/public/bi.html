@@ -108,12 +108,6 @@
                     </button>
                 </nav>
             </div>
-
-            <div class="pt-6 space-y-2">
-                <button type="button" id="btnLogoutBI" class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 cursor-pointer transition">
-                    Cerrar sesión BI
-                </button>
-            </div>
         </aside>
 
         <!-- Área Principal -->
@@ -125,12 +119,15 @@
                         Resultados y Métricas Clave de Servify
                     </h1>
                 </div>
-                <div class="flex items-center gap-2.5">
+                <div class="flex flex-wrap items-center justify-end gap-2.5" role="group" aria-label="Acciones del dashboard">
                     <button type="button" id="btnClearFilters" class="hidden px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200 cursor-pointer">
                         Limpiar filtros
                     </button>
-                    <button type="button" id="btnRefreshData" class="px-4 py-2 rounded-xl bg-white border border-servify-border hover:bg-slate-50 text-xs font-bold text-servify-navy shadow-sm cursor-pointer">
+                    <button type="button" id="btnRefreshData" class="min-h-11 px-4 py-2 rounded-xl bg-white border border-servify-border hover:bg-slate-50 text-sm font-bold text-servify-navy shadow-sm cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-servify-teal">
                         Actualizar Datos
+                    </button>
+                    <button type="button" id="btnLogoutBI" aria-label="Cerrar sesión de administrador" class="min-h-11 px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-sm font-bold text-red-700 shadow-sm cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                        Cerrar sesión
                     </button>
                 </div>
             </header>
