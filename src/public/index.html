@@ -9,6 +9,9 @@
     <script>
         try {
             const savedTheme = localStorage.getItem('servify-theme');
+            if (localStorage.getItem('servify_site_token')) {
+                document.documentElement.dataset.sessionPending = 'true';
+            }
             if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                 document.documentElement.dataset.theme = 'dark';
             }
@@ -34,23 +37,37 @@
                 <span></span><span></span>
             </button>
             <nav class="nav-links" id="primaryNav" aria-label="Navegación principal">
-                <a href="#como-funciona">Cómo funciona</a>
-                <a href="#planes">Planes</a>
-                <a href="#campana">La campaña</a>
-                <a class="nav-account" href="#mi-cuenta">Mi cuenta</a>
+                <div class="nav-public" id="publicNav">
+                    <a href="#como-funciona">Cómo funciona</a>
+                    <a href="#planes">Planes</a>
+                    <a href="#campana">La campaña</a>
+                    <button class="nav-auth-button" type="button" data-auth-open="login">Iniciar sesión</button>
+                    <button class="button button-primary nav-auth-cta" type="button" data-auth-open="register">Crear cuenta</button>
+                    <a class="nav-admin" href="/login">Admin</a>
+                    <a class="button button-nav" data-campaign-link="playStore" href="#" aria-disabled="true">
+                        Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
+                    </a>
+                </div>
+                <div class="nav-authenticated" id="authenticatedNav" hidden>
+                    <div class="nav-user" aria-live="polite">
+                        <b id="navUserName"></b>
+                        <span id="navUserRole"></span>
+                    </div>
+                    <a class="button button-nav" data-campaign-link="playStore" href="#" aria-disabled="true">
+                        Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
+                    </a>
+                    <button class="button logout-button" id="accountLogout" type="button">Cerrar sesión</button>
+                </div>
                 <button class="theme-toggle" id="themeToggle" type="button" aria-label="Activar modo oscuro" aria-pressed="false" title="Activar modo oscuro">
                     <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"/></svg>
                     <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
                     <span class="theme-toggle-text">Oscuro</span>
                 </button>
-                <a class="nav-admin" href="/login">Admin</a>
-                <a class="button button-nav" data-campaign-link="playStore" href="#" aria-disabled="true">
-                    Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
-                </a>
             </nav>
         </div>
     </header>
 
+    <div id="vista-landing">
     <main id="contenido">
         <section class="hero" id="inicio">
             <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
@@ -64,6 +81,8 @@
                         <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">
                             Descarga Servify <span aria-hidden="true">↗</span><small class="link-status"></small>
                         </a>
+                        <button class="button button-account" type="button" data-auth-open="register">Crear cuenta</button>
+                        <button class="button button-account" type="button" data-auth-open="login">Iniciar sesión</button>
                         <a class="button button-quiet" href="#como-funciona">Explorar la plataforma <span aria-hidden="true">↓</span></a>
                     </div>
                     <div class="hero-proof">
@@ -185,7 +204,7 @@
                             <li>Crear y seguir solicitudes</li>
                             <li>Coordinar por mensajería</li>
                         </ul>
-                        <button class="button button-outline" type="button" data-mobile-action="Empezar como cliente">Ver en la aplicación <span aria-hidden="true">↗</span></button>
+                        <button class="button button-outline" type="button" data-auth-open="register" data-auth-role="cliente">Crear cuenta cliente <span aria-hidden="true">→</span></button>
                     </article>
                     <article class="plan-card" data-reveal>
                         <div class="plan-top"><span class="plan-icon plan-icon-amber">✦</span><span class="plan-label">Para ofrecer tu talento</span></div>
@@ -196,7 +215,7 @@
                             <li>Explorar y responder solicitudes</li>
                             <li>Gestionar agenda y servicios</li>
                         </ul>
-                        <button class="button button-outline" type="button" data-mobile-action="Empezar como profesional">Ver en la aplicación <span aria-hidden="true">↗</span></button>
+                        <button class="button button-outline" type="button" data-auth-open="register" data-auth-role="tecnico">Crear cuenta profesional <span aria-hidden="true">→</span></button>
                     </article>
                     <article class="plan-card plan-card-featured" data-reveal>
                         <div class="plan-ribbon">Más visibilidad</div>
@@ -241,86 +260,14 @@
             </div>
         </section>
 
-        <section class="section account-section" id="mi-cuenta">
-            <div class="container account-layout">
-                <div class="account-intro" data-reveal>
-                    <p class="eyebrow eyebrow-dark">Tu espacio Servify</p>
-                    <h2>Consulta tu cuenta.<br><span>Las acciones, en la app.</span></h2>
-                    <p>Crea una cuenta o inicia sesión para consultar tu perfil y actividad. La información es de solo lectura; para solicitar servicios, conversar o gestionar trabajos, continúa desde la aplicación móvil.</p>
-                    <div class="readonly-note"><span aria-hidden="true">◉</span><span><b>Modo solo lectura</b><small>Tus datos se consultan desde tu cuenta autenticada.</small></span></div>
-                    <a class="account-admin-link" href="/login">¿Administras Servify? Accede al Dashboard BI <span aria-hidden="true">→</span></a>
-                </div>
-                <div class="account-card" data-reveal>
-                    <div id="accountAccess">
-                        <div class="account-card-heading">
-                            <span class="account-lock" aria-hidden="true">⌑</span>
-                            <div><h3>Mi cuenta</h3><p>Usa tu cuenta de Servify en la web y en la app.</p></div>
-                        </div>
-                        <div class="account-mode-switch" id="accountModeSwitch" role="group" aria-label="Acceso a tu cuenta">
-                            <button class="is-active" id="accountLoginMode" type="button" aria-pressed="true">Iniciar sesión</button>
-                            <button id="accountRegisterMode" type="button" aria-pressed="false">Crear cuenta</button>
-                        </div>
-                        <form id="accountLoginForm" class="account-login">
-                            <label for="accountEmail">Correo electrónico</label>
-                            <input id="accountEmail" name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
-                            <label for="accountPassword">Contraseña</label>
-                            <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
-                            <p class="form-message" id="accountMessage" role="alert" hidden></p>
-                            <button class="button button-primary account-submit" id="accountSubmit" type="submit">Iniciar sesión <span aria-hidden="true">→</span></button>
-                            <small class="account-security">La misma cuenta te permite iniciar sesión en la aplicación móvil Servify.</small>
-                        </form>
-                        <form id="accountRegisterForm" class="account-login account-register" hidden>
-                            <label for="registerName">Nombre completo</label>
-                            <input id="registerName" name="nombre" type="text" autocomplete="name" maxlength="150" required>
-                            <label for="registerEmail">Correo electrónico</label>
-                            <input id="registerEmail" name="correo" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" required>
-                            <label for="registerPhone">Teléfono <span class="optional-label">(opcional)</span></label>
-                            <input id="registerPhone" name="telefono" type="tel" autocomplete="tel" inputmode="tel">
-                            <label for="registerRole">Quiero usar Servify como</label>
-                            <select id="registerRole" name="rol" required>
-                                <option value="cliente">Cliente: encontrar y contratar servicios</option>
-                                <option value="tecnico">Técnico: ofrecer mis servicios</option>
-                            </select>
-                            <div id="professionalCategoryField" hidden>
-                                <label for="registerCategory">Especialidad</label>
-                                <select id="registerCategory" name="id_categoria" disabled>
-                                    <option value="">Cargando especialidades…</option>
-                                </select>
-                                <p class="registration-status" id="registrationCategoryStatus" role="status" aria-live="polite"></p>
-                                <button class="category-retry" id="retryRegistrationCategories" type="button" hidden>Reintentar carga</button>
-                            </div>
-                            <label for="registerPassword">Contraseña</label>
-                            <input id="registerPassword" name="password" type="password" autocomplete="new-password" required>
-                            <label for="registerPasswordConfirm">Confirma tu contraseña</label>
-                            <input id="registerPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" required>
-                            <p class="form-message" id="registrationMessage" role="alert" hidden></p>
-                            <button class="button button-primary account-submit" id="registerSubmit" type="submit">Crear cuenta Servify <span aria-hidden="true">→</span></button>
-                            <small class="account-security">Tu cuenta se guarda en Servify y podrás usar estas credenciales en la aplicación.</small>
-                        </form>
-                    </div>
-                    <div class="account-dashboard" id="accountDashboard" aria-live="polite" hidden>
-                        <div class="account-card-heading">
-                            <span class="account-lock account-lock-success" aria-hidden="true">✓</span>
-                            <div><h3>Tu resumen</h3><p id="accountSubtitle">Datos de tu cuenta Servify</p></div>
-                            <button class="logout-button" id="accountLogout" type="button">Salir</button>
-                        </div>
-                        <div class="profile-summary" id="profileSummary"></div>
-                        <p class="profile-description" id="profileDescription" hidden></p>
-                        <div class="account-metrics" id="accountMetrics"></div>
-                        <p class="verification-status" id="verificationStatus" role="status"></p>
-                        <div class="activity-heading"><h4 id="accountActivityTitle">Actividad reciente</h4><span>Solo lectura</span></div>
-                        <div class="activity-list" id="activityList"></div>
-                        <p class="account-data-message" id="accountDataMessage" role="status" hidden></p>
-                        <button class="button button-mobile-action" type="button" data-mobile-action="Continuar en Servify">Continuar en la aplicación <span aria-hidden="true">↗</span></button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <section class="final-cta">
             <div class="container final-cta-inner" data-reveal>
                 <div><p class="eyebrow">Hazlo más fácil</p><h2>Lo que necesitas.<br><span>Más cerca.</span></h2></div>
-                <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Descargar Servify <span aria-hidden="true">↗</span><small class="link-status"></small></a>
+                <div class="final-cta-actions">
+                    <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Descargar Servify <span aria-hidden="true">↗</span><small class="link-status"></small></a>
+                    <button class="button button-quiet" type="button" data-auth-open="login">Iniciar sesión</button>
+                    <button class="button button-quiet" type="button" data-auth-open="register">Crear cuenta</button>
+                </div>
             </div>
             <span class="cta-orb" aria-hidden="true"></span>
         </section>
@@ -331,7 +278,7 @@
             <a class="brand brand-footer" href="/" aria-label="Servify, inicio"><span class="brand-symbol" aria-hidden="true">S</span><span>servify<span class="brand-period">.</span></span></a>
             <p>Conectamos personas con profesionales locales.</p>
             <div class="footer-links">
-                <a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><a href="#mi-cuenta">Mi cuenta</a>
+                <a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><button type="button" data-auth-open="login">Mi cuenta</button>
                 <a href="/login">Acceso admin</a><a href="/login">Acceso al Dashboard BI</a>
             </div>
         </div>
@@ -341,6 +288,104 @@
     <a class="floating-download" data-campaign-link="playStore" href="#" aria-label="Descargar la aplicación Servify" aria-disabled="true">
         <span aria-hidden="true">↓</span><span class="floating-download-text">Descargar app</span><small class="link-status"></small>
     </a>
+    </div>
+
+    <main class="portal-view" id="vista-usuario" aria-labelledby="portalWelcome" hidden>
+        <div class="portal-container">
+            <p class="portal-boot" role="status">Validando tu sesión de Servify…</p>
+            <header class="portal-welcome">
+                <div>
+                    <p class="eyebrow eyebrow-dark" id="portalRole">Tu espacio Servify</p>
+                    <h1 id="portalWelcome" tabindex="-1">Hola, <span id="portalUserName">bienvenido</span></h1>
+                    <p id="portalIntro">Consulta tu perfil y actividad con tranquilidad. Esta vista es de solo lectura.</p>
+                </div>
+                <span class="readonly-chip"><span aria-hidden="true">◉</span> Solo lectura en web</span>
+            </header>
+
+            <section class="portal-stats" id="portalStats" aria-label="Resumen de actividad"></section>
+
+            <div class="portal-grid">
+                <section class="portal-card portal-profile" aria-labelledby="profileHeading">
+                    <div class="portal-card-heading">
+                        <div><p class="eyebrow eyebrow-dark">Tu información</p><h2 id="profileHeading">Perfil de cuenta</h2></div>
+                        <span class="portal-card-icon" aria-hidden="true">◉</span>
+                    </div>
+                    <div class="profile-summary" id="profileSummary"></div>
+                    <p class="profile-description" id="profileDescription" hidden></p>
+                    <div class="account-metrics" id="accountMetrics"></div>
+                    <p class="verification-status" id="verificationStatus" role="status"></p>
+                </section>
+
+                <section class="portal-card portal-activity" aria-labelledby="activityHeading">
+                    <div class="portal-card-heading">
+                        <div><p class="eyebrow eyebrow-dark">Tu historial</p><h2 id="activityHeading">Actividad reciente</h2></div>
+                        <span class="readonly-chip">Solo lectura</span>
+                    </div>
+                    <div class="activity-list" id="activityList"></div>
+                    <p class="account-data-message" id="accountDataMessage" role="status" hidden></p>
+                </section>
+            </div>
+
+            <section class="portal-actions-section" aria-labelledby="portalActionsHeading">
+                <div class="portal-section-heading">
+                    <div><p class="eyebrow eyebrow-dark">Sigue desde tu móvil</p><h2 id="portalActionsHeading">¿Qué te gustaría hacer?</h2></div>
+                    <p>Para mantener tu cuenta segura, las acciones operativas se realizan en la app Servify.</p>
+                </div>
+                <div class="portal-actions-grid" id="portalActions"></div>
+            </section>
+        </div>
+    </main>
+
+    <div class="modal-backdrop auth-backdrop" id="authModal" hidden>
+        <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-describedby="authDescription">
+            <button class="modal-close" id="closeAuthModal" type="button" aria-label="Cerrar">×</button>
+            <div class="auth-heading">
+                <span class="account-lock" aria-hidden="true">S</span>
+                <div><p class="eyebrow eyebrow-dark">Tu espacio Servify</p><h2 id="authTitle">Qué bueno verte</h2><p id="authDescription">Inicia sesión con tu cuenta Servify.</p></div>
+            </div>
+            <div class="account-mode-switch" id="accountModeSwitch" role="group" aria-label="Acceso a tu cuenta">
+                <button class="is-active" id="accountLoginMode" type="button" aria-pressed="true">Iniciar sesión</button>
+                <button id="accountRegisterMode" type="button" aria-pressed="false">Crear cuenta</button>
+            </div>
+            <form id="accountLoginForm" class="account-login">
+                <label for="accountEmail">Correo electrónico</label>
+                <input id="accountEmail" name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
+                <label for="accountPassword">Contraseña</label>
+                <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+                <p class="form-message" id="accountMessage" role="alert" hidden></p>
+                <button class="button button-primary account-submit" id="accountSubmit" type="submit">Iniciar sesión <span aria-hidden="true">→</span></button>
+                <small class="account-security">Usa las mismas credenciales en la aplicación móvil Servify.</small>
+            </form>
+            <form id="accountRegisterForm" class="account-login account-register" hidden>
+                <label for="registerName">Nombre completo</label>
+                <input id="registerName" name="nombre" type="text" autocomplete="name" maxlength="150" required>
+                <label for="registerEmail">Correo electrónico</label>
+                <input id="registerEmail" name="correo" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" required>
+                <label for="registerPhone">Teléfono <span class="optional-label">(opcional)</span></label>
+                <input id="registerPhone" name="telefono" type="tel" autocomplete="tel" inputmode="tel">
+                <label for="registerRole">Quiero usar Servify como</label>
+                <select id="registerRole" name="rol" required>
+                    <option value="cliente">Cliente: encontrar y contratar servicios</option>
+                    <option value="tecnico">Técnico: ofrecer mis servicios</option>
+                </select>
+                <div id="professionalCategoryField" hidden>
+                    <label for="registerCategory">Especialidad</label>
+                    <select id="registerCategory" name="id_categoria" disabled>
+                        <option value="">Cargando especialidades…</option>
+                    </select>
+                    <p class="registration-status" id="registrationCategoryStatus" role="status" aria-live="polite"></p>
+                    <button class="category-retry" id="retryRegistrationCategories" type="button" hidden>Reintentar carga</button>
+                </div>
+                <label for="registerPassword">Contraseña</label>
+                <input id="registerPassword" name="password" type="password" autocomplete="new-password" required>
+                <label for="registerPasswordConfirm">Confirma tu contraseña</label>
+                <input id="registerPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" required>
+                <p class="form-message" id="registrationMessage" role="alert" hidden></p>
+                <button class="button button-primary account-submit" id="registerSubmit" type="submit">Crear cuenta Servify <span aria-hidden="true">→</span></button>
+                <small class="account-security">Tu cuenta se guarda en Servify y podrás usar estas credenciales en la aplicación.</small>
+            </form>
+        </section>
+    </div>
 
     <div class="modal-backdrop" id="appPrompt" hidden>
         <section class="app-prompt" role="dialog" aria-modal="true" aria-labelledby="appPromptTitle" aria-describedby="appPromptCopy">

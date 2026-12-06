@@ -1,14 +1,17 @@
 const campaignConfig = window.SERVIFY_CAMPAIGN_CONFIG || {};
 const accountForm = document.getElementById('accountLoginForm');
 const accountRegisterForm = document.getElementById('accountRegisterForm');
-const accountAccess = document.getElementById('accountAccess');
-const accountDashboard = document.getElementById('accountDashboard');
 const accountMessage = document.getElementById('accountMessage');
 const registrationMessage = document.getElementById('registrationMessage');
 const accountDataMessage = document.getElementById('accountDataMessage');
 const appPrompt = document.getElementById('appPrompt');
+const authModal = document.getElementById('authModal');
+const landingView = document.getElementById('vista-landing');
+const userView = document.getElementById('vista-usuario');
 let promptReturnFocus = null;
+let authReturnFocus = null;
 let registrationCategoriesPromise = null;
+const sessionTokenKey = 'servify_site_token';
 
 const escapeHtml = (value) => String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -112,6 +115,9 @@ function setupNavigation() {
     nav.querySelectorAll('a[href^="#"]').forEach((link) => {
         link.addEventListener('click', closeMenu);
     });
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('[data-auth-open]')) closeMenu();
+    });
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && nav.classList.contains('is-open')) {
@@ -210,8 +216,9 @@ function closeAppPrompt() {
 }
 
 function setupAppPrompts() {
-    document.querySelectorAll('[data-mobile-action]').forEach((button) => {
-        button.addEventListener('click', () => openAppPrompt(button.dataset.mobileAction));
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-mobile-action]');
+        if (button) openAppPrompt(button.dataset.mobileAction);
     });
     document.getElementById('closeAppPrompt').addEventListener('click', closeAppPrompt);
     appPrompt.addEventListener('click', (event) => {
@@ -266,8 +273,72 @@ function setAccountMode(mode) {
     registerButton.classList.toggle('is-active', isRegistering);
     loginButton.setAttribute('aria-pressed', String(!isRegistering));
     registerButton.setAttribute('aria-pressed', String(isRegistering));
+    document.getElementById('authTitle').textContent = isRegistering ? 'Únete a Servify' : 'Qué bueno verte';
+    document.getElementById('authDescription').textContent = isRegistering
+        ? 'Crea tu cuenta para consultar tu perfil en la web y usar Servify en tu móvil.'
+        : 'Inicia sesión con tu cuenta Servify.';
     setAccountMessage('');
     setRegistrationMessage('');
+}
+
+function openAuthModal(mode = 'login', role = '') {
+    authReturnFocus = document.activeElement;
+    if (role === 'cliente' || role === 'tecnico') {
+        document.getElementById('registerRole').value = role;
+    }
+    if (mode === 'register') updateRegistrationRole();
+    setAccountMode(mode);
+    authModal.hidden = false;
+    document.body.classList.add('modal-open');
+    const firstField = mode === 'register' ? 'registerName' : 'accountEmail';
+    document.getElementById(firstField).focus();
+}
+
+function closeAuthModal(restoreFocus = true) {
+    authModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    if (restoreFocus && authReturnFocus && typeof authReturnFocus.focus === 'function') {
+        authReturnFocus.focus();
+    }
+    authReturnFocus = null;
+}
+
+function setupAuthModal() {
+    document.querySelectorAll('[data-auth-open]').forEach((button) => {
+        button.addEventListener('click', () => openAuthModal(button.dataset.authOpen, button.dataset.authRole));
+    });
+    document.getElementById('closeAuthModal').addEventListener('click', closeAuthModal);
+    authModal.addEventListener('click', (event) => {
+        if (event.target === authModal) closeAuthModal();
+    });
+    document.getElementById('accountLoginMode').addEventListener('click', () => setAccountMode('login'));
+    document.getElementById('accountRegisterMode').addEventListener('click', () => setAccountMode('register'));
+    document.addEventListener('keydown', (event) => {
+        if (authModal.hidden) return;
+        if (event.key === 'Escape') {
+            closeAuthModal();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusable = [...authModal.querySelectorAll(
+            'button:not([disabled]), a[href]:not([aria-disabled="true"]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )].filter((element) => element.getClientRects().length > 0);
+        if (!focusable.length) {
+            event.preventDefault();
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !authModal.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !authModal.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
 }
 
 async function loadRegistrationCategories() {
@@ -405,6 +476,7 @@ function renderProfile(profile) {
     const rating = Number.isFinite(score) && score > 0 ? `★ ${score.toFixed(1)}` : 'Aún sin reseñas';
     const safePhone = profile.telefono ? escapeHtml(profile.telefono) : 'Sin teléfono registrado';
     const isTech = isProfessional(profile.rol);
+    const roleLabel = formatRole(profile.rol);
     const metrics = isTech
         ? [
             [membership, 'Plan actual'],
@@ -413,7 +485,7 @@ function renderProfile(profile) {
             [imageUrl ? 'Agregada' : 'Pendiente', 'Foto de perfil']
         ]
         : [
-            ['Cliente', 'Tipo de cuenta'],
+            ['Con sesión activa', 'Estado de cuenta'],
             [profile.telefono || 'Pendiente', 'Teléfono'],
             [profile.direccion_texto || 'No registrada', 'Ubicación'],
             [imageUrl ? 'Agregada' : 'Pendiente', 'Foto de perfil']
@@ -425,10 +497,16 @@ function renderProfile(profile) {
     document.getElementById('profileSummary').innerHTML = `
         <span class="profile-avatar">${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" referrerpolicy="no-referrer">` : escapeHtml(initials)}</span>
         <span class="profile-name"><b>${escapeHtml(profile.nombre || 'Cuenta Servify')}</b><small>${escapeHtml(profile.correo || '')} · ${safePhone}</small></span>
-        <span class="role-chip">${escapeHtml(formatRole(profile.rol))}</span>
+        <span class="role-chip">${escapeHtml(roleLabel)}</span>
     `;
 
-    document.getElementById('accountSubtitle').textContent = `Tu perfil · ${formatRole(profile.rol)}`;
+    document.getElementById('portalUserName').textContent = (profile.nombre || 'bienvenido').split(/\s+/)[0];
+    document.getElementById('portalRole').textContent = `Espacio de ${isTech ? 'profesional' : 'cliente'}`;
+    document.getElementById('portalIntro').textContent = isTech
+        ? 'Consulta tu perfil profesional y el resumen de tu actividad. Para buscar o gestionar trabajos, continúa en la app.'
+        : 'Consulta tu perfil y el estado de tus solicitudes. Para solicitar servicios o conversar, continúa en la app.';
+    document.getElementById('navUserName').textContent = profile.nombre || 'Usuario Servify';
+    document.getElementById('navUserRole').textContent = roleLabel;
     const profileDescription = document.getElementById('profileDescription');
     profileDescription.textContent = profile.biografia || '';
     profileDescription.hidden = !isTech || !profile.biografia;
@@ -438,6 +516,36 @@ function renderProfile(profile) {
     document.getElementById('verificationStatus').textContent = isTech
         ? 'La verificación de foto con detección de parpadeo (CameraX + ML Kit) se completa en la aplicación móvil. Este resumen web no muestra ni modifica el resultado.'
         : 'La validación de foto y parpadeo corresponde a perfiles profesionales y se completa desde la aplicación móvil.';
+}
+
+function renderPortalStats(items) {
+    document.getElementById('portalStats').innerHTML = items.map(([value, label, icon]) => `
+        <article class="portal-stat">
+            <span class="portal-stat-icon" aria-hidden="true">${escapeHtml(icon)}</span>
+            <div><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>
+        </article>
+    `).join('');
+}
+
+function renderPortalActions(isTech) {
+    const actions = isTech
+        ? [
+            ['⌕', 'Buscar solicitudes', 'Explora oportunidades según tu oficio.', 'Buscar solicitudes'],
+            ['▦', 'Gestionar agenda', 'Organiza tus trabajos y disponibilidad.', 'Gestionar agenda'],
+            ['✓', 'Completar verificación facial', 'Continúa el proceso en tu aplicación móvil.', 'Completar verificación facial']
+        ]
+        : [
+            ['＋', 'Solicitar nuevo servicio', 'Cuéntanos qué necesitas resolver.', 'Solicitar un servicio'],
+            ['✉', 'Chatear con técnico', 'Coordina detalles de tus servicios.', 'Abrir un chat con tu técnico'],
+            ['⌂', 'Encontrar profesionales', 'Explora profesionales desde la aplicación.', 'Encontrar profesionales']
+        ];
+    document.getElementById('portalActions').innerHTML = actions.map(([icon, title, description, action]) => `
+        <button class="portal-action" type="button" data-mobile-action="${escapeHtml(action)}">
+            <span class="portal-action-icon" aria-hidden="true">${escapeHtml(icon)}</span>
+            <span class="portal-action-copy"><b>${escapeHtml(title)}</b><small>${escapeHtml(description)}</small></span>
+            <span class="portal-action-arrow" aria-hidden="true">↗</span>
+        </button>
+    `).join('');
 }
 
 function renderActivity(items, emptyMessage) {
@@ -467,7 +575,7 @@ async function loadActivity(profile, token) {
     const role = String(profile.rol || '').toLowerCase();
     const isClient = ['cliente', 'ambos'].includes(role);
     const isTech = isProfessional(role);
-    document.getElementById('accountActivityTitle').textContent = isClient && isTech
+    document.getElementById('activityHeading').textContent = isClient && isTech
         ? 'Solicitudes y trabajos'
         : isTech ? 'Actividad profesional' : isClient ? 'Mis solicitudes' : 'Actividad reciente';
     const warnings = [];
@@ -487,21 +595,24 @@ async function loadActivity(profile, token) {
         if (result.error) warnings.push(result.error.message);
     });
 
-    (Array.isArray(clientResult.data) ? clientResult.data : []).forEach((request) => activityItems.push({
+    const clientRequests = Array.isArray(clientResult.data) ? clientResult.data : [];
+    const proposals = Array.isArray(proposalResult.data) ? proposalResult.data : [];
+    const directJobs = Array.isArray(directResult.data) ? directResult.data : [];
+    clientRequests.forEach((request) => activityItems.push({
         title: request.titulo || request.categoria_nombre || 'Solicitud de servicio',
         subtitle: request.tecnico_nombre ? `Profesional: ${request.tecnico_nombre}` : (request.categoria_nombre || 'Solicitud'),
         date: request.creado_en,
         status: request.estado,
         icon: '⌂'
     }));
-    (Array.isArray(proposalResult.data) ? proposalResult.data : []).forEach((proposal) => activityItems.push({
+    proposals.forEach((proposal) => activityItems.push({
         title: proposal.titulo || proposal.categoria_nombre || 'Postulación',
         subtitle: proposal.categoria_nombre || 'Tu postulación',
         date: proposal.creado_en,
         status: proposal.estado,
         icon: '↗'
     }));
-    (Array.isArray(directResult.data) ? directResult.data : []).forEach((job) => activityItems.push({
+    directJobs.forEach((job) => activityItems.push({
         title: job.categoria_nombre || 'Contratación directa',
         subtitle: job.cliente_nombre ? `Cliente: ${job.cliente_nombre}` : 'Solicitud directa',
         date: job.creado_en,
@@ -509,11 +620,32 @@ async function loadActivity(profile, token) {
         icon: '⌂'
     }));
 
-    if (earningsResult.data) {
-        document.getElementById('accountMetrics').insertAdjacentHTML('beforeend', `
-            <div class="metric-tile"><b>${Number(earningsResult.data.trabajos_historico || 0)}</b><span>Servicios completados</span></div>
-        `);
+    const completedStatuses = new Set(['completada', 'completado', 'finalizada', 'finalizado']);
+    const inProgressStatuses = new Set(['en_proceso', 'en proceso']);
+    const closedStatuses = new Set([...completedStatuses, 'cancelada', 'cancelado', 'rechazada', 'rechazado']);
+    const completedCount = clientRequests.filter((request) => completedStatuses.has(String(request.estado || '').toLowerCase())).length;
+    const inProgressCount = clientRequests.filter((request) => inProgressStatuses.has(String(request.estado || '').toLowerCase())).length;
+    const activeCount = clientRequests.filter((request) => !closedStatuses.has(String(request.estado || '').toLowerCase())).length;
+    const completedJobs = Number(earningsResult.data && earningsResult.data.trabajos_historico) || 0;
+    const assignedStatuses = new Set(['aceptada', 'aceptado', 'en_proceso', 'en proceso', ...completedStatuses]);
+    const assignedCount = directJobs.length + proposals.filter((proposal) =>
+        assignedStatuses.has(String(proposal.estado || '').toLowerCase())
+    ).length;
+
+    if (isTech) {
+        renderPortalStats([
+            [String(proposals.length), 'Postulaciones', '↗'],
+            [String(assignedCount), 'Trabajos asignados', '⌂'],
+            [String(completedJobs), 'Servicios completados', '✓']
+        ]);
+    } else {
+        renderPortalStats([
+            [String(activeCount), 'Solicitudes activas', '◷'],
+            [String(inProgressCount), 'En curso', '↻'],
+            [String(completedCount), 'Completadas', '✓']
+        ]);
     }
+    renderPortalActions(isTech);
 
     activityItems.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
     const emptyMessage = isClient && isTech
@@ -531,13 +663,70 @@ async function loadActivity(profile, token) {
     accountDataMessage.hidden = warnings.length === 0;
 }
 
+function getSessionToken() {
+    try {
+        return localStorage.getItem(sessionTokenKey);
+    } catch {
+        return null;
+    }
+}
+
+function saveSessionToken(token) {
+    try {
+        localStorage.setItem(sessionTokenKey, token);
+    } catch {
+        throw new Error('No se pudo guardar tu sesión en este navegador. Revisa la configuración de almacenamiento.');
+    }
+}
+
+function removeSessionToken() {
+    try {
+        localStorage.removeItem(sessionTokenKey);
+    } catch {
+        throw new Error('No se pudo cerrar la sesión en este navegador. Revisa la configuración de almacenamiento.');
+    }
+}
+
+function setAuthenticatedView(isAuthenticated) {
+    document.documentElement.removeAttribute('data-session-pending');
+    document.querySelector('.portal-boot').hidden = true;
+    landingView.hidden = isAuthenticated;
+    userView.hidden = !isAuthenticated;
+    document.querySelector('.skip-link').href = isAuthenticated ? '#vista-usuario' : '#contenido';
+    document.getElementById('publicNav').hidden = isAuthenticated;
+    document.getElementById('authenticatedNav').hidden = !isAuthenticated;
+    document.getElementById('navToggle').setAttribute('aria-expanded', 'false');
+    document.getElementById('navToggle').setAttribute('aria-label', 'Abrir menú');
+    document.getElementById('primaryNav').classList.remove('is-open');
+    if (isAuthenticated) window.scrollTo(0, 0);
+}
+
+function clearPortal() {
+    document.getElementById('profileSummary').replaceChildren();
+    document.getElementById('profileDescription').textContent = '';
+    document.getElementById('accountMetrics').replaceChildren();
+    document.getElementById('verificationStatus').textContent = '';
+    document.getElementById('portalStats').replaceChildren();
+    document.getElementById('portalActions').replaceChildren();
+    document.getElementById('activityList').replaceChildren();
+    document.getElementById('accountDataMessage').textContent = '';
+    document.getElementById('portalUserName').textContent = 'bienvenido';
+    document.getElementById('portalRole').textContent = 'Tu espacio Servify';
+    document.getElementById('portalIntro').textContent = 'Consulta tu perfil y actividad con tranquilidad. Esta vista es de solo lectura.';
+    document.getElementById('activityHeading').textContent = 'Actividad reciente';
+    document.getElementById('navUserName').textContent = '';
+    document.getElementById('navUserRole').textContent = '';
+}
+
 async function showAccount(token) {
     const profile = await requestJson('/api/users/perfil', token);
     renderProfile(profile);
-    accountAccess.hidden = true;
-    accountDashboard.hidden = false;
+    setAuthenticatedView(true);
+    closeAuthModal(false);
+    document.getElementById('portalWelcome').focus();
     accountDataMessage.hidden = true;
     document.getElementById('activityList').innerHTML = '<p class="empty-activity">Cargando actividad de tu cuenta…</p>';
+    document.getElementById('portalStats').innerHTML = '<article class="portal-stat portal-stat-loading">Cargando resumen…</article>';
     await loadActivity(profile, token);
 }
 
@@ -567,13 +756,15 @@ async function handleAccountLogin(event) {
             throw new Error(data.mensaje || data.message || 'No se pudo iniciar sesión. Revisa tus credenciales.');
         }
 
-        sessionStorage.setItem('servify_site_token', data.token);
+        saveSessionToken(data.token);
         accountForm.reset();
         await showAccount(data.token);
     } catch (error) {
-        sessionStorage.removeItem('servify_site_token');
-        accountAccess.hidden = false;
-        accountDashboard.hidden = true;
+        try {
+            removeSessionToken();
+        } catch (storageError) {
+            console.error('No se pudo limpiar el token de sesión:', storageError);
+        }
         setAccountMode('login');
         setAccountMessage(error.message || 'No fue posible conectar con Servify. Inténtalo de nuevo.');
     } finally {
@@ -630,14 +821,17 @@ async function handleAccountRegistration(event) {
         }
 
         registrationCompleted = true;
-        sessionStorage.setItem('servify_site_token', data.token);
+        saveSessionToken(data.token);
         accountRegisterForm.reset();
         updateRegistrationRole();
         await showAccount(data.token);
     } catch (error) {
         if (registrationCompleted) {
-            accountAccess.hidden = false;
-            accountDashboard.hidden = true;
+            try {
+                removeSessionToken();
+            } catch (storageError) {
+                console.error('No se pudo limpiar el token de sesión:', storageError);
+            }
             setAccountMode('login');
             setAccountMessage(`Tu cuenta se creó, pero no se pudo cargar el perfil. ${error.message}`);
         } else {
@@ -650,27 +844,38 @@ async function handleAccountRegistration(event) {
 }
 
 function logoutAccount() {
-    sessionStorage.removeItem('servify_site_token');
+    try {
+        removeSessionToken();
+    } catch (error) {
+        accountDataMessage.textContent = error.message;
+        accountDataMessage.hidden = false;
+        return;
+    }
+
     accountForm.reset();
     accountRegisterForm.reset();
-    accountDashboard.hidden = true;
-    accountAccess.hidden = false;
-    updateRegistrationRole();
-    setAccountMode('login');
-    setAccountMessage('');
-    document.getElementById('accountEmail').focus();
+    clearPortal();
+    setAuthenticatedView(false);
+    window.scrollTo(0, 0);
+    document.querySelector('.brand').focus();
 }
 
 async function restoreAccount() {
-    const token = sessionStorage.getItem('servify_site_token');
-    if (!token) return;
+    const token = getSessionToken();
+    if (!token) {
+        setAuthenticatedView(false);
+        return;
+    }
     try {
         await showAccount(token);
     } catch (error) {
-        sessionStorage.removeItem('servify_site_token');
-        accountAccess.hidden = false;
-        accountDashboard.hidden = true;
-        setAccountMode('login');
+        try {
+            removeSessionToken();
+        } catch (storageError) {
+            console.error('No se pudo limpiar el token de sesión inválido:', storageError);
+        }
+        setAuthenticatedView(false);
+        openAuthModal('login');
         setAccountMessage(error.message || 'Tu sesión ya no es válida. Inicia sesión nuevamente.');
     }
 }
@@ -695,10 +900,9 @@ setupCampaignLinks();
 setupCampaignVideo();
 setupNavigation();
 setupThemeToggle();
+setupAuthModal();
 setupAppPrompts();
 setupScrollReveal();
-document.getElementById('accountLoginMode').addEventListener('click', () => setAccountMode('login'));
-document.getElementById('accountRegisterMode').addEventListener('click', () => setAccountMode('register'));
 document.getElementById('registerRole').addEventListener('change', updateRegistrationRole);
 document.getElementById('retryRegistrationCategories').addEventListener('click', loadRegistrationCategories);
 accountForm.addEventListener('submit', handleAccountLogin);
