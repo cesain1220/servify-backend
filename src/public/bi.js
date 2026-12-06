@@ -936,7 +936,11 @@ function updateDashboardUI() {
 
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnLoginBI').addEventListener('click', handleAdminLogin);
-    document.getElementById('btnLogoutBI').addEventListener('click', () => { localStorage.removeItem('servify_bi_token'); authToken = ''; openAuthModal(); });
+    document.getElementById('btnLogoutBI').addEventListener('click', () => {
+        localStorage.removeItem('servify_bi_token');
+        authToken = '';
+        window.location.replace('/');
+    });
     document.getElementById('btnRefreshData').addEventListener('click', async () => { await refreshAllData(); showToast('Datos sincronizados.'); });
     document.querySelectorAll('.nav-module-btn').forEach(btn => btn.addEventListener('click', () => switchModule(btn.dataset.nav)));
 
