@@ -246,24 +246,58 @@
                 <div class="account-intro" data-reveal>
                     <p class="eyebrow eyebrow-dark">Tu espacio Servify</p>
                     <h2>Consulta tu cuenta.<br><span>Las acciones, en la app.</span></h2>
-                    <p>Inicia sesión para ver tu perfil y actividad reciente. Esta página es de solo lectura: para crear solicitudes, conversar o gestionar servicios, continúa desde la aplicación móvil.</p>
+                    <p>Crea una cuenta o inicia sesión para consultar tu perfil y actividad. La información es de solo lectura; para solicitar servicios, conversar o gestionar trabajos, continúa desde la aplicación móvil.</p>
                     <div class="readonly-note"><span aria-hidden="true">◉</span><span><b>Modo solo lectura</b><small>Tus datos se consultan desde tu cuenta autenticada.</small></span></div>
                     <a class="account-admin-link" href="/login">¿Administras Servify? Accede al Dashboard BI <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="account-card" data-reveal>
-                    <form id="accountLoginForm" class="account-login">
+                    <div id="accountAccess">
                         <div class="account-card-heading">
                             <span class="account-lock" aria-hidden="true">⌑</span>
-                            <div><h3>Mi cuenta</h3><p>Accede con la cuenta de tu aplicación.</p></div>
+                            <div><h3>Mi cuenta</h3><p>Usa tu cuenta de Servify en la web y en la app.</p></div>
                         </div>
-                        <label for="accountEmail">Correo electrónico</label>
-                        <input id="accountEmail" name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
-                        <label for="accountPassword">Contraseña</label>
-                        <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
-                        <p class="form-message" id="accountMessage" role="alert" hidden></p>
-                        <button class="button button-primary account-submit" id="accountSubmit" type="submit">Iniciar sesión <span aria-hidden="true">→</span></button>
-                        <small class="account-security">Tu contraseña se envía al inicio de sesión seguro de Servify y no se guarda en esta página.</small>
-                    </form>
+                        <div class="account-mode-switch" id="accountModeSwitch" role="group" aria-label="Acceso a tu cuenta">
+                            <button class="is-active" id="accountLoginMode" type="button" aria-pressed="true">Iniciar sesión</button>
+                            <button id="accountRegisterMode" type="button" aria-pressed="false">Crear cuenta</button>
+                        </div>
+                        <form id="accountLoginForm" class="account-login">
+                            <label for="accountEmail">Correo electrónico</label>
+                            <input id="accountEmail" name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
+                            <label for="accountPassword">Contraseña</label>
+                            <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+                            <p class="form-message" id="accountMessage" role="alert" hidden></p>
+                            <button class="button button-primary account-submit" id="accountSubmit" type="submit">Iniciar sesión <span aria-hidden="true">→</span></button>
+                            <small class="account-security">La misma cuenta te permite iniciar sesión en la aplicación móvil Servify.</small>
+                        </form>
+                        <form id="accountRegisterForm" class="account-login account-register" hidden>
+                            <label for="registerName">Nombre completo</label>
+                            <input id="registerName" name="nombre" type="text" autocomplete="name" maxlength="150" required>
+                            <label for="registerEmail">Correo electrónico</label>
+                            <input id="registerEmail" name="correo" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" required>
+                            <label for="registerPhone">Teléfono <span class="optional-label">(opcional)</span></label>
+                            <input id="registerPhone" name="telefono" type="tel" autocomplete="tel" inputmode="tel">
+                            <label for="registerRole">Quiero usar Servify como</label>
+                            <select id="registerRole" name="rol" required>
+                                <option value="cliente">Cliente: encontrar y contratar servicios</option>
+                                <option value="tecnico">Técnico: ofrecer mis servicios</option>
+                            </select>
+                            <div id="professionalCategoryField" hidden>
+                                <label for="registerCategory">Especialidad</label>
+                                <select id="registerCategory" name="id_categoria" disabled>
+                                    <option value="">Cargando especialidades…</option>
+                                </select>
+                                <p class="registration-status" id="registrationCategoryStatus" role="status" aria-live="polite"></p>
+                                <button class="category-retry" id="retryRegistrationCategories" type="button" hidden>Reintentar carga</button>
+                            </div>
+                            <label for="registerPassword">Contraseña</label>
+                            <input id="registerPassword" name="password" type="password" autocomplete="new-password" required>
+                            <label for="registerPasswordConfirm">Confirma tu contraseña</label>
+                            <input id="registerPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password" required>
+                            <p class="form-message" id="registrationMessage" role="alert" hidden></p>
+                            <button class="button button-primary account-submit" id="registerSubmit" type="submit">Crear cuenta Servify <span aria-hidden="true">→</span></button>
+                            <small class="account-security">Tu cuenta se guarda en Servify y podrás usar estas credenciales en la aplicación.</small>
+                        </form>
+                    </div>
                     <div class="account-dashboard" id="accountDashboard" aria-live="polite" hidden>
                         <div class="account-card-heading">
                             <span class="account-lock account-lock-success" aria-hidden="true">✓</span>
@@ -271,8 +305,9 @@
                             <button class="logout-button" id="accountLogout" type="button">Salir</button>
                         </div>
                         <div class="profile-summary" id="profileSummary"></div>
+                        <p class="profile-description" id="profileDescription" hidden></p>
                         <div class="account-metrics" id="accountMetrics"></div>
-                        <div class="activity-heading"><h4>Actividad reciente</h4><span>Solo lectura</span></div>
+                        <div class="activity-heading"><h4 id="accountActivityTitle">Actividad reciente</h4><span>Solo lectura</span></div>
                         <div class="activity-list" id="activityList"></div>
                         <p class="account-data-message" id="accountDataMessage" role="status" hidden></p>
                         <button class="button button-mobile-action" type="button" data-mobile-action="Continuar en Servify">Continuar en la aplicación <span aria-hidden="true">↗</span></button>

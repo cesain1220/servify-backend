@@ -1,10 +1,14 @@
 const campaignConfig = window.SERVIFY_CAMPAIGN_CONFIG || {};
 const accountForm = document.getElementById('accountLoginForm');
+const accountRegisterForm = document.getElementById('accountRegisterForm');
+const accountAccess = document.getElementById('accountAccess');
 const accountDashboard = document.getElementById('accountDashboard');
 const accountMessage = document.getElementById('accountMessage');
+const registrationMessage = document.getElementById('registrationMessage');
 const accountDataMessage = document.getElementById('accountDataMessage');
 const appPrompt = document.getElementById('appPrompt');
 let promptReturnFocus = null;
+let registrationCategoriesPromise = null;
 
 const escapeHtml = (value) => String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -246,6 +250,83 @@ function setAccountMessage(text) {
     accountMessage.hidden = !text;
 }
 
+function setRegistrationMessage(text) {
+    registrationMessage.textContent = text;
+    registrationMessage.hidden = !text;
+}
+
+function setAccountMode(mode) {
+    const isRegistering = mode === 'register';
+    const loginButton = document.getElementById('accountLoginMode');
+    const registerButton = document.getElementById('accountRegisterMode');
+
+    accountForm.hidden = isRegistering;
+    accountRegisterForm.hidden = !isRegistering;
+    loginButton.classList.toggle('is-active', !isRegistering);
+    registerButton.classList.toggle('is-active', isRegistering);
+    loginButton.setAttribute('aria-pressed', String(!isRegistering));
+    registerButton.setAttribute('aria-pressed', String(isRegistering));
+    setAccountMessage('');
+    setRegistrationMessage('');
+}
+
+async function loadRegistrationCategories() {
+    const select = document.getElementById('registerCategory');
+    const status = document.getElementById('registrationCategoryStatus');
+    const retryButton = document.getElementById('retryRegistrationCategories');
+    if (registrationCategoriesPromise) return registrationCategoriesPromise;
+
+    select.disabled = true;
+    retryButton.hidden = true;
+    status.textContent = 'Cargando especialidades…';
+    registrationCategoriesPromise = (async () => {
+        try {
+            const response = await fetch('/api/categories');
+            let categories;
+            try {
+                categories = await response.json();
+            } catch {
+                throw new Error('El servidor devolvió una respuesta que no se pudo leer.');
+            }
+            if (!response.ok || !Array.isArray(categories)) {
+                throw new Error('No se pudieron cargar las especialidades.');
+            }
+
+            const availableCategories = categories.filter((category) =>
+                category && category.id != null && typeof category.nombre === 'string' && category.nombre.trim()
+            );
+            select.replaceChildren(new Option('Selecciona tu especialidad', ''));
+            availableCategories.forEach((category) => {
+                select.add(new Option(category.nombre.trim(), String(category.id)));
+            });
+            if (!availableCategories.length) {
+                throw new Error('No hay especialidades disponibles en este momento.');
+            }
+
+            select.disabled = false;
+            status.textContent = '';
+            retryButton.hidden = true;
+        } catch (error) {
+            select.replaceChildren(new Option('Especialidades no disponibles', ''));
+            status.textContent = error.message || 'No se pudieron cargar las especialidades.';
+            retryButton.hidden = false;
+            registrationCategoriesPromise = null;
+        }
+    })();
+
+    return registrationCategoriesPromise;
+}
+
+function updateRegistrationRole() {
+    const isTechnician = document.getElementById('registerRole').value === 'tecnico';
+    const categoryField = document.getElementById('professionalCategoryField');
+    const categorySelect = document.getElementById('registerCategory');
+    categoryField.hidden = !isTechnician;
+    categorySelect.required = isTechnician;
+
+    if (isTechnician) loadRegistrationCategories();
+}
+
 function formatRole(role) {
     const labels = {
         cliente: 'Cliente',
@@ -323,6 +404,21 @@ function renderProfile(profile) {
     const score = Number(profile.calificacion_promedio);
     const rating = Number.isFinite(score) && score > 0 ? `★ ${score.toFixed(1)}` : 'Aún sin reseñas';
     const safePhone = profile.telefono ? escapeHtml(profile.telefono) : 'Sin teléfono registrado';
+    const isTech = isProfessional(profile.rol);
+    const metrics = isTech
+        ? [
+            [membership, 'Plan actual'],
+            [rating, 'Calificación'],
+            [profile.especialidad || profile.oficio || 'Por completar', 'Especialidad']
+        ]
+        : [
+            ['Cliente', 'Tipo de cuenta'],
+            [profile.telefono || 'Pendiente', 'Teléfono'],
+            [profile.direccion_texto || 'No registrada', 'Ubicación']
+        ];
+    if (isTech && profile.anos_experiencia != null && profile.anos_experiencia !== '') {
+        metrics.push([String(profile.anos_experiencia), 'Años de experiencia']);
+    }
 
     document.getElementById('profileSummary').innerHTML = `
         <span class="profile-avatar">${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="" referrerpolicy="no-referrer">` : escapeHtml(initials)}</span>
@@ -331,11 +427,12 @@ function renderProfile(profile) {
     `;
 
     document.getElementById('accountSubtitle').textContent = `Tu perfil · ${formatRole(profile.rol)}`;
-    document.getElementById('accountMetrics').innerHTML = `
-        <div class="metric-tile"><b>${escapeHtml(membership)}</b><span>Plan actual</span></div>
-        <div class="metric-tile"><b>${escapeHtml(rating)}</b><span>Calificación</span></div>
-        <div class="metric-tile"><b>${escapeHtml(profile.especialidad || profile.oficio || 'Servify')}</b><span>${Number(profile.es_vip) === 1 ? 'Perfil destacado' : 'Tu espacio'}</span></div>
-    `;
+    const profileDescription = document.getElementById('profileDescription');
+    profileDescription.textContent = profile.biografia || '';
+    profileDescription.hidden = !isTech || !profile.biografia;
+    document.getElementById('accountMetrics').innerHTML = metrics.map(([value, label]) => `
+        <div class="metric-tile"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>
+    `).join('');
 }
 
 function renderActivity(items, emptyMessage) {
@@ -365,6 +462,9 @@ async function loadActivity(profile, token) {
     const role = String(profile.rol || '').toLowerCase();
     const isClient = ['cliente', 'ambos'].includes(role);
     const isTech = isProfessional(role);
+    document.getElementById('accountActivityTitle').textContent = isClient && isTech
+        ? 'Solicitudes y trabajos'
+        : isTech ? 'Actividad profesional' : isClient ? 'Mis solicitudes' : 'Actividad reciente';
     const warnings = [];
     const activityItems = [];
 
@@ -411,9 +511,14 @@ async function loadActivity(profile, token) {
     }
 
     activityItems.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-    renderActivity(activityItems, isClient || isTech
-        ? 'Todavía no hay actividad para mostrar en tu cuenta.'
-        : 'Tu perfil está listo. La actividad depende de las funciones habilitadas para tu cuenta.');
+    const emptyMessage = isClient && isTech
+        ? 'Todavía no hay solicitudes ni trabajos asociados a tu cuenta.'
+        : isTech
+            ? 'Aún no tienes postulaciones ni servicios asignados.'
+            : isClient
+                ? 'Aún no has creado solicitudes desde la aplicación.'
+                : 'Tu perfil está listo. La actividad depende de las funciones habilitadas para tu cuenta.';
+    renderActivity(activityItems, emptyMessage);
 
     accountDataMessage.textContent = warnings.length
         ? `Tu perfil cargó, pero no se pudo consultar toda la actividad. ${warnings[0]}`
@@ -424,7 +529,7 @@ async function loadActivity(profile, token) {
 async function showAccount(token) {
     const profile = await requestJson('/api/users/perfil', token);
     renderProfile(profile);
-    accountForm.hidden = true;
+    accountAccess.hidden = true;
     accountDashboard.hidden = false;
     accountDataMessage.hidden = true;
     document.getElementById('activityList').innerHTML = '<p class="empty-activity">Cargando actividad de tu cuenta…</p>';
@@ -462,8 +567,9 @@ async function handleAccountLogin(event) {
         await showAccount(data.token);
     } catch (error) {
         sessionStorage.removeItem('servify_site_token');
-        accountForm.hidden = false;
+        accountAccess.hidden = false;
         accountDashboard.hidden = true;
+        setAccountMode('login');
         setAccountMessage(error.message || 'No fue posible conectar con Servify. Inténtalo de nuevo.');
     } finally {
         submit.disabled = false;
@@ -471,11 +577,81 @@ async function handleAccountLogin(event) {
     }
 }
 
+async function handleAccountRegistration(event) {
+    event.preventDefault();
+    const submit = document.getElementById('registerSubmit');
+    const formData = new FormData(accountRegisterForm);
+    const password = String(formData.get('password') || '');
+    const passwordConfirm = String(formData.get('password_confirm') || '');
+    const rol = String(formData.get('rol') || 'cliente');
+    const categorySelect = document.getElementById('registerCategory');
+    setRegistrationMessage('');
+
+    if (password !== passwordConfirm) {
+        setRegistrationMessage('Las contraseñas no coinciden.');
+        document.getElementById('registerPasswordConfirm').focus();
+        return;
+    }
+    if (rol === 'tecnico' && (categorySelect.disabled || !categorySelect.value)) {
+        setRegistrationMessage('Selecciona una especialidad disponible para continuar.');
+        document.getElementById('registerRole').focus();
+        return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = 'Creando cuenta…';
+    let registrationCompleted = false;
+    try {
+        const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nombre: String(formData.get('nombre') || '').trim(),
+                correo: String(formData.get('correo') || '').trim(),
+                telefono: String(formData.get('telefono') || '').trim(),
+                password,
+                rol,
+                ...(rol === 'tecnico' ? { id_categoria: Number(categorySelect.value) } : {})
+            })
+        });
+        let data;
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error('El servidor devolvió una respuesta que no se pudo leer.');
+        }
+        if (!response.ok || !data.token) {
+            throw new Error(data.error || data.mensaje || data.message || 'No se pudo crear tu cuenta.');
+        }
+
+        registrationCompleted = true;
+        sessionStorage.setItem('servify_site_token', data.token);
+        accountRegisterForm.reset();
+        updateRegistrationRole();
+        await showAccount(data.token);
+    } catch (error) {
+        if (registrationCompleted) {
+            accountAccess.hidden = false;
+            accountDashboard.hidden = true;
+            setAccountMode('login');
+            setAccountMessage(`Tu cuenta se creó, pero no se pudo cargar el perfil. ${error.message}`);
+        } else {
+            setRegistrationMessage(error.message || 'No fue posible crear tu cuenta. Inténtalo de nuevo.');
+        }
+    } finally {
+        submit.disabled = false;
+        submit.innerHTML = 'Crear cuenta Servify <span aria-hidden="true">→</span>';
+    }
+}
+
 function logoutAccount() {
     sessionStorage.removeItem('servify_site_token');
     accountForm.reset();
+    accountRegisterForm.reset();
     accountDashboard.hidden = true;
-    accountForm.hidden = false;
+    accountAccess.hidden = false;
+    updateRegistrationRole();
+    setAccountMode('login');
     setAccountMessage('');
     document.getElementById('accountEmail').focus();
 }
@@ -487,6 +663,9 @@ async function restoreAccount() {
         await showAccount(token);
     } catch (error) {
         sessionStorage.removeItem('servify_site_token');
+        accountAccess.hidden = false;
+        accountDashboard.hidden = true;
+        setAccountMode('login');
         setAccountMessage(error.message || 'Tu sesión ya no es válida. Inicia sesión nuevamente.');
     }
 }
@@ -513,7 +692,12 @@ setupNavigation();
 setupThemeToggle();
 setupAppPrompts();
 setupScrollReveal();
+document.getElementById('accountLoginMode').addEventListener('click', () => setAccountMode('login'));
+document.getElementById('accountRegisterMode').addEventListener('click', () => setAccountMode('register'));
+document.getElementById('registerRole').addEventListener('change', updateRegistrationRole);
+document.getElementById('retryRegistrationCategories').addEventListener('click', loadRegistrationCategories);
 accountForm.addEventListener('submit', handleAccountLogin);
+accountRegisterForm.addEventListener('submit', handleAccountRegistration);
 document.getElementById('accountLogout').addEventListener('click', logoutAccount);
 restoreAccount();
 checkBackendHealth();

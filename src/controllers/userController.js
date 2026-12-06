@@ -24,8 +24,14 @@ exports.obtenerPerfil = async (req, res) => {
                 u.calificacion_promedio, 
                 u.biografia, 
                 u.anos_experiencia,
-                COALESCE(c.nombre, 'Técnico Especialista') AS especialidad,
-                COALESCE(c.nombre, 'Técnico Especialista') AS oficio,
+                CASE WHEN LOWER(u.rol) IN ('tecnico', 'trabajador', 'profesional', 'ambos')
+                    THEN COALESCE(c.nombre, 'Técnico Especialista')
+                    ELSE NULL
+                END AS especialidad,
+                CASE WHEN LOWER(u.rol) IN ('tecnico', 'trabajador', 'profesional', 'ambos')
+                    THEN COALESCE(c.nombre, 'Técnico Especialista')
+                    ELSE NULL
+                END AS oficio,
                 c.id AS categoria_id
              FROM usuarios u
              LEFT JOIN tecnico_categorias tc ON u.id = tc.usuario_id

@@ -549,3 +549,23 @@ h2 { line-height: 1.2; letter-spacing: -.04em; }
     .account-layout { grid-template-columns: .9fr 1.1fr; gap: clamp(56px, 6vw, 90px); }
     .account-card { padding: 34px; }
 }
+
+.account-mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; padding: 5px; border-radius: 13px; background: #edf3f5; }
+.account-mode-switch button { min-height: 46px; border: 0; border-radius: 9px; color: #40596c; background: transparent; font-size: var(--type-ui); font-weight: 800; cursor: pointer; }
+.account-mode-switch button.is-active { color: var(--navy); background: #fff; box-shadow: 0 2px 8px rgba(10,40,58,.1); }
+.account-register label { display: block; margin: 15px 0 7px; color: #40596c; font-size: var(--type-ui); font-weight: 800; }
+.account-register input, .account-register select { width: 100%; min-height: 52px; padding: 0 13px; border: 1px solid #dce5e9; border-radius: 10px; outline: 0; color: var(--ink); background: #fbfcfd; font-size: var(--type-body); }
+.account-register input:focus, .account-register select:focus { border-color: #3abfae; box-shadow: 0 0 0 3px rgba(57,214,195,.15); }
+.optional-label { color: var(--muted); font-weight: 600; }
+.registration-status { margin: 8px 0 0; color: var(--muted); font-size: var(--type-ui); line-height: 1.5; }
+.registration-status:empty { display: none; }
+.category-retry { min-height: 44px; margin-top: 5px; padding: 4px 0; border: 0; color: var(--teal-deep); background: transparent; font-size: var(--type-ui); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.profile-description { margin: 12px 0 0; color: var(--muted); font-size: var(--type-reading); line-height: 1.6; }
+:root[data-theme="dark"] .account-mode-switch { background: #0b1c2a; }
+:root[data-theme="dark"] .account-mode-switch button { color: #c1d0d9; }
+:root[data-theme="dark"] .account-mode-switch button.is-active { color: #edf6f9; background: #193143; }
+:root[data-theme="dark"] .account-register label { color: #d2e0e6; }
+:root[data-theme="dark"] .account-register input,
+:root[data-theme="dark"] .account-register select { border-color: #385263; color: #edf6f8; background: #0b1d2b; }
+:root[data-theme="dark"] .account-register input:focus,
+:root[data-theme="dark"] .account-register select:focus { border-color: #5ad2c2; }

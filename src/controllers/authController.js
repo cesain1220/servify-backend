@@ -4,93 +4,131 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 exports.registrarUsuario = async (req, res) => {
-    const { nombre, correo, password, telefono, rol, especialidad, id_categoria } = req.body;
-
-    if (!nombre || !correo || !password) {
+    const { nombre, correo, password, telefono, rol, especialidad, id_categoria } = req.body || {};
+    if (
+        typeof nombre !== 'string' || !nombre.trim() ||
+        typeof correo !== 'string' || !correo.trim() ||
+        typeof password !== 'string' || !password
+    ) {
         return res.status(400).json({ error: 'Nombre, correo y contraseña son obligatorios.' });
     }
 
+    const nombreLimpio = nombre.trim();
+    const correoLimpio = correo.trim().toLowerCase();
+    const rolAsignado = String(rol || 'cliente').trim().toLowerCase();
+    if (!['cliente', 'tecnico', 'trabajador', 'profesional', 'ambos'].includes(rolAsignado)) {
+        return res.status(400).json({ error: 'El tipo de cuenta no es válido.' });
+    }
+
+    let categoriaId = null;
+    let categoriaAsignada = null;
+    const esTecnico = ['tecnico', 'trabajador', 'profesional', 'ambos'].includes(rolAsignado);
+    const categoriaSolicitada = typeof especialidad === 'string' ? especialidad.trim() : '';
+    const tieneIdCategoria = id_categoria !== undefined && id_categoria !== null && String(id_categoria).trim() !== '';
+
+    if (esTecnico && (tieneIdCategoria || categoriaSolicitada)) {
+        try {
+            let categorias;
+            if (tieneIdCategoria) {
+                const id = Number(id_categoria);
+                if (!Number.isInteger(id) || id < 1) {
+                    return res.status(400).json({ error: 'La especialidad seleccionada no es válida.' });
+                }
+                [categorias] = await db.query('SELECT id, nombre FROM categorias WHERE id = ? LIMIT 1', [id]);
+            } else {
+                [categorias] = await db.query('SELECT id, nombre FROM categorias WHERE LOWER(nombre) = LOWER(?) LIMIT 1', [categoriaSolicitada]);
+            }
+
+            if (categorias.length) {
+                categoriaId = categorias[0].id;
+                categoriaAsignada = categorias[0].nombre;
+            } else if (tieneIdCategoria) {
+                return res.status(400).json({ error: 'La especialidad seleccionada ya no está disponible.' });
+            } else {
+                categoriaAsignada = categoriaSolicitada;
+            }
+        } catch (error) {
+            console.error('Error al validar la especialidad del usuario:', error);
+            return res.status(500).json({ error: 'No se pudo validar la especialidad.' });
+        }
+    }
+
+    let connection;
     try {
-        // 1. Verificar si el correo ya existe
-        const [correoExistente] = await db.query('SELECT id FROM usuarios WHERE correo = ?', [correo]);
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        const [correoExistente] = await connection.query('SELECT id FROM usuarios WHERE LOWER(correo) = ? LIMIT 1', [correoLimpio]);
         if (correoExistente.length > 0) {
+            await connection.rollback();
             return res.status(400).json({ error: 'El correo electrónico ya está registrado.' });
         }
 
-        // 2. Encriptar contraseña
         const salt = await bcrypt.genSalt(10);
         const passwordEncriptada = await bcrypt.hash(password, salt);
-
-        // 3. Insertar usuario en MySQL
-        const rolAsignado = rol || 'cliente';
         const queryInsert = `
             INSERT INTO usuarios (nombre, correo, password, telefono, rol)
             VALUES (?, ?, ?, ?, ?)
         `;
-
-        const [resultado] = await db.query(queryInsert, [
-            nombre,
-            correo,
+        const [resultado] = await connection.query(queryInsert, [
+            nombreLimpio,
+            correoLimpio,
             passwordEncriptada,
-            telefono || null,
+            typeof telefono === 'string' && telefono.trim() ? telefono.trim() : null,
             rolAsignado
         ]);
 
         const nuevoId = resultado.insertId;
-
-        // 3.1 Si es técnico y se envió categoría o especialidad, vincular en tecnico_categorias
-        let categoriaAsignada = null;
-        if (['tecnico', 'trabajador'].includes(rolAsignado.toLowerCase())) {
-            let catId = id_categoria;
-
-            // Si envió el texto en vez del ID, buscamos el ID por su nombre
-            if (!catId && especialidad) {
-                const [cats] = await db.query('SELECT id, nombre FROM categorias WHERE LOWER(nombre) = LOWER(?)', [especialidad.trim()]);
-                if (cats.length > 0) {
-                    catId = cats[0].id;
-                    categoriaAsignada = cats[0].nombre;
-                }
-            }
-
-            if (catId) {
-                await db.query(
-                    'INSERT INTO tecnico_categorias (usuario_id, categoria_id) VALUES (?, ?)',
-                    [nuevoId, catId]
-                );
-            }
+        if (categoriaId) {
+            await connection.query(
+                'INSERT INTO tecnico_categorias (usuario_id, categoria_id) VALUES (?, ?)',
+                [nuevoId, categoriaId]
+            );
         }
 
-        // 4. Generar Token JWT
+        await connection.commit();
+
         const token = jwt.sign(
-            { id: nuevoId, correo, rol: rolAsignado },
+            { id: nuevoId, correo: correoLimpio, rol: rolAsignado },
             process.env.JWT_SECRET || 'clave_secreta_servify',
             { expiresIn: '30d' }
         );
 
-        // 5. Responder a la App Móvil
         return res.status(201).json({
             mensaje: 'Usuario registrado con éxito',
             token: token,
             usuario: {
                 id: nuevoId,
-                nombre,
-                correo,
-                telefono: telefono || null,
+                nombre: nombreLimpio,
+                correo: correoLimpio,
+                telefono: typeof telefono === 'string' && telefono.trim() ? telefono.trim() : null,
                 rol: rolAsignado,
-                especialidad: categoriaAsignada || especialidad || null
+                especialidad: categoriaAsignada
             }
         });
-
     } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Error al revertir el registro del usuario:', rollbackError);
+            }
+        }
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({ error: 'El correo electrónico ya está registrado.' });
+        }
         console.error('Error al registrar usuario:', error);
         return res.status(500).json({ error: 'Error interno en el servidor.' });
+    } finally {
+        if (connection) connection.release();
     }
 };
 
 exports.iniciarSesion = async (req, res) => {
     const { correo, password } = req.body;
+    const correoNormalizado = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
 
-    if (!correo || !password) {
+    if (!correoNormalizado || !password) {
         return res.status(400).json({ success: false, message: 'Correo y contraseña requeridos' });
     }
 
@@ -104,11 +142,11 @@ exports.iniciarSesion = async (req, res) => {
             FROM usuarios u
             LEFT JOIN tecnico_categorias tc ON u.id = tc.usuario_id
             LEFT JOIN categorias c ON tc.categoria_id = c.id
-            WHERE u.correo = ?
+            WHERE LOWER(u.correo) = ?
             LIMIT 1
         `;
 
-        const [usuarios] = await db.query(queryUsuario, [correo]);
+        const [usuarios] = await db.query(queryUsuario, [correoNormalizado]);
         if (usuarios.length === 0) {
             return res.status(401).json({ success: false, message: 'Credenciales inválidas' });
         }
