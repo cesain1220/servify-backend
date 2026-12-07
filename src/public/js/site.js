@@ -671,7 +671,7 @@ function renderReceivedReviews(reviews) {
     const average = ratings.reduce((total, rating) => total + rating, 0) / ratings.length;
     const reviewCount = reviews.length;
     summary.textContent = `★ ${average.toFixed(1)} · ${reviewCount} ${reviewCount === 1 ? 'reseña' : 'reseñas'}`;
-    container.innerHTML = reviews.slice(0, 5).map((review) => {
+    container.innerHTML = reviews.slice(0, 10).map((review) => {
         const rating = Number(review.calificacion);
         const reviewer = review.nombre_cliente || review.autor_nombre || 'Usuario Servify';
         const comment = String(review.comentario || '').trim() || 'Sin comentario escrito.';
@@ -686,8 +686,8 @@ function renderReceivedReviews(reviews) {
                 <p class="profile-review-comment">${escapeHtml(comment)}</p>
             </article>
         `;
-    }).join('') + (reviewCount > 5
-        ? '<p class="profile-review-empty">Se muestran las 5 reseñas más recientes.</p>'
+    }).join('') + (reviewCount > 10
+        ? '<p class="profile-review-empty">Se muestran las 10 reseñas más recientes.</p>'
         : '');
 }
 
