@@ -4,5 +4,5 @@ window.SERVIFY_CAMPAIGN_CONFIG = {
     instagramUrl: 'https://www.instagram.com/servify_sv/',
     tiktokUrl: 'https://www.tiktok.com/@servifysv?is_from_webapp=1&sender_device=pc',
     videoUrl: '',
-    apkUrl: '/servify.apk'
+    apk: '/servify.apk'
 };

@@ -34,7 +34,7 @@ function safeUrl(rawValue) {
 function setupCampaignLinks() {
     document.querySelectorAll('[data-campaign-link]').forEach((link) => {
         const key = link.dataset.campaignLink;
-        const url = safeUrl(campaignConfig[`${key}Url`] ?? campaignConfig[key]);
+        const url = safeUrl(campaignConfig[key] ?? campaignConfig[`${key}Url`]);
         const status = link.querySelector('.link-status');
 
         if (!url) {
