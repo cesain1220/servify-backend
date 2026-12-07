@@ -696,6 +696,15 @@ MARCO LEGAL Y RESPONSABILIDADES PENALES
                     <p class="profile-description" id="profileDescription" hidden></p>
                     <div class="account-metrics" id="accountMetrics"></div>
                     <p class="verification-status" id="verificationStatus" role="status"></p>
+                    <section class="profile-reviews" aria-labelledby="profileReviewsHeading">
+                        <div class="profile-reviews-heading">
+                            <h3 id="profileReviewsHeading">Reseñas recibidas</h3>
+                            <span id="profileReviewSummary" role="status" aria-live="polite">Cargando…</span>
+                        </div>
+                        <div class="profile-review-list" id="profileReviewsList" aria-live="polite">
+                            <p class="profile-review-empty">Cargando reseñas…</p>
+                        </div>
+                    </section>
                 </section>
 
                 <section class="portal-card portal-activity" aria-labelledby="activityHeading">
@@ -722,7 +731,7 @@ MARCO LEGAL Y RESPONSABILIDADES PENALES
         <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-describedby="authDescription">
             <button class="modal-close" id="closeAuthModal" type="button" aria-label="Cerrar">×</button>
             <div class="auth-heading">
-                <span class="account-lock" aria-hidden="true">S</span>
+                <img class="auth-logo" src="/img_videos/logoServi.png" alt="" width="48" height="48">
                 <div><p class="eyebrow eyebrow-dark">Tu espacio Servify</p><h2 id="authTitle">Qué bueno verte</h2><p id="authDescription">Inicia sesión con tu cuenta Servify.</p></div>
             </div>
             <div class="account-mode-switch" id="accountModeSwitch" role="group" aria-label="Acceso a tu cuenta">
@@ -775,9 +784,9 @@ MARCO LEGAL Y RESPONSABILIDADES PENALES
             <span class="prompt-icon" aria-hidden="true">↗</span>
             <p class="eyebrow eyebrow-dark">Continúa en tu móvil</p>
             <h2 id="appPromptTitle">Esta acción se hace en la app Servify.</h2>
-            <p id="appPromptCopy">Encuentra las opciones para descargar Servify en el inicio o en la sección de campaña.</p>
+            <p id="appPromptCopy">Descarga la aplicación de Servify desde Google Play.</p>
             <div class="prompt-actions">
-                <a class="button button-primary" href="#campana">Ver opciones de descarga <span aria-hidden="true">↓</span></a>
+                <a class="button button-primary" data-campaign-link="playStore" href="#">Descargar app <span aria-hidden="true">↗</span></a>
             </div>
         </section>
     </div>

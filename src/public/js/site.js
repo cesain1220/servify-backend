@@ -325,8 +325,8 @@ function setupTermsModal() {
 function openAppPrompt(action) {
     const copy = document.getElementById('appPromptCopy');
     copy.textContent = action
-        ? `${action} está disponible en la aplicación móvil de Servify. Consulta las opciones de descarga en la sección de campaña.`
-        : 'Consulta las opciones para descargar Servify en el inicio o en la sección de campaña.';
+        ? `${action} está disponible en la app Servify. Descárgala desde Google Play para continuar.`
+        : 'Descarga la aplicación de Servify desde Google Play.';
     promptReturnFocus = document.activeElement;
     appPrompt.hidden = false;
     document.body.classList.add('modal-open');
@@ -348,7 +348,7 @@ function setupAppPrompts() {
         if (button) openAppPrompt(button.dataset.mobileAction);
     });
     document.getElementById('closeAppPrompt').addEventListener('click', closeAppPrompt);
-    appPrompt.querySelectorAll('a[href="#campana"]').forEach((link) => {
+    appPrompt.querySelectorAll('a[data-campaign-link="playStore"]').forEach((link) => {
         link.addEventListener('click', closeAppPrompt);
     });
     appPrompt.addEventListener('click', (event) => {
@@ -648,6 +648,61 @@ function renderProfile(profile) {
         : 'La validación de foto y parpadeo corresponde a perfiles profesionales y se completa desde la aplicación móvil.';
 }
 
+function renderReceivedReviews(reviews) {
+    if (!Array.isArray(reviews)) {
+        throw new Error('El servidor devolvió un formato de reseñas no válido.');
+    }
+
+    const summary = document.getElementById('profileReviewSummary');
+    const container = document.getElementById('profileReviewsList');
+    if (reviews.length === 0) {
+        summary.textContent = 'Aún sin reseñas';
+        container.innerHTML = '<p class="profile-review-empty">Cuando recibas una calificación en Servify, aparecerá aquí.</p>';
+        return;
+    }
+
+    const ratings = reviews.map((review) => {
+        const rating = Number(review.calificacion);
+        if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+            throw new Error('Una reseña contiene una calificación no válida.');
+        }
+        return rating;
+    });
+    const average = ratings.reduce((total, rating) => total + rating, 0) / ratings.length;
+    const reviewCount = reviews.length;
+    summary.textContent = `★ ${average.toFixed(1)} · ${reviewCount} ${reviewCount === 1 ? 'reseña' : 'reseñas'}`;
+    container.innerHTML = reviews.slice(0, 5).map((review) => {
+        const rating = Number(review.calificacion);
+        const reviewer = review.nombre_cliente || review.autor_nombre || 'Usuario Servify';
+        const comment = String(review.comentario || '').trim() || 'Sin comentario escrito.';
+        const stars = `${'★'.repeat(Math.round(rating))}${'☆'.repeat(5 - Math.round(rating))}`;
+        return `
+            <article class="profile-review">
+                <div class="profile-review-top">
+                    <b class="profile-review-author">${escapeHtml(reviewer)}</b>
+                    <time class="profile-review-date">${escapeHtml(formatDate(review.creado_en))}</time>
+                </div>
+                <div class="profile-review-stars" role="img" aria-label="Calificación: ${rating} de 5">${stars}</div>
+                <p class="profile-review-comment">${escapeHtml(comment)}</p>
+            </article>
+        `;
+    }).join('') + (reviewCount > 5
+        ? '<p class="profile-review-empty">Se muestran las 5 reseñas más recientes.</p>'
+        : '');
+}
+
+async function loadReceivedReviews(token) {
+    const summary = document.getElementById('profileReviewSummary');
+    const container = document.getElementById('profileReviewsList');
+    try {
+        const reviews = await requestJson('/api/users/resenas', token);
+        renderReceivedReviews(reviews);
+    } catch (error) {
+        summary.textContent = 'No disponibles';
+        container.innerHTML = `<p class="profile-review-empty">No se pudieron cargar las reseñas. ${escapeHtml(error.message)}</p>`;
+    }
+}
+
 function renderPortalStats(items) {
     document.getElementById('portalStats').innerHTML = items.map(([value, label, icon]) => `
         <article class="portal-stat">
@@ -836,6 +891,8 @@ function clearPortal() {
     document.getElementById('profileDescription').textContent = '';
     document.getElementById('accountMetrics').replaceChildren();
     document.getElementById('verificationStatus').textContent = '';
+    document.getElementById('profileReviewSummary').textContent = '';
+    document.getElementById('profileReviewsList').replaceChildren();
     document.getElementById('portalStats').replaceChildren();
     document.getElementById('portalActions').replaceChildren();
     document.getElementById('activityList').replaceChildren();
@@ -857,7 +914,9 @@ async function showAccount(token) {
     accountDataMessage.hidden = true;
     document.getElementById('activityList').innerHTML = '<p class="empty-activity">Cargando actividad de tu cuenta…</p>';
     document.getElementById('portalStats').innerHTML = '<article class="portal-stat portal-stat-loading">Cargando resumen…</article>';
-    await loadActivity(profile, token);
+    document.getElementById('profileReviewSummary').textContent = 'Cargando…';
+    document.getElementById('profileReviewsList').innerHTML = '<p class="profile-review-empty">Cargando reseñas…</p>';
+    await Promise.all([loadActivity(profile, token), loadReceivedReviews(token)]);
 }
 
 async function handleAccountLogin(event) {
