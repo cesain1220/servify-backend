@@ -97,46 +97,9 @@ function renderPaginationBar(containerId, { page, totalPages, totalItems }, onPa
     document.getElementById(`${containerId}_next`)?.addEventListener('click', () => onPageChange(page + 1));
 }
 
-function openAuthModal() {
-    document.getElementById('inputApiBase').value = apiBaseUrl;
-    document.getElementById('authModal').classList.remove('hidden');
-}
-
-async function handleAdminLogin() {
-    const baseInput = document.getElementById('inputApiBase').value.trim().replace(/\/$/, '');
-    const correo = document.getElementById('inputLoginEmail').value.trim();
-    const password = document.getElementById('inputLoginPass').value;
-    const errBox = document.getElementById('loginErrorMsg');
-
-    if (!correo || !password) {
-        errBox.textContent = 'Ingresa tu correo y contraseña de administrador.';
-        errBox.classList.remove('hidden');
-        return;
-    }
-
-    errBox.classList.add('hidden');
-    try {
-        const resp = await fetch(`${baseInput}/api/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ correo, password })
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.token) throw new Error(data.mensaje || data.message || 'Credenciales incorrectas');
-        if (String(data.usuario?.rol || '').toLowerCase() !== 'admin') {
-            throw new Error('Esta cuenta no tiene permisos de administrador.');
-        }
-
-        apiBaseUrl = baseInput;
-        authToken = data.token;
-        localStorage.setItem('servify_bi_api', apiBaseUrl);
-        localStorage.setItem('servify_bi_token', authToken);
-        document.getElementById('authModal').classList.add('hidden');
-        await refreshAllData();
-    } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
-    }
+function redirectToSharedLogin() {
+    localStorage.removeItem('servify_bi_token');
+    window.location.replace('/?login=1');
 }
 
 function switchModule(mod) {
@@ -177,15 +140,14 @@ async function refreshAllData() {
 }
 
 async function fetchDashboardBIData() {
-    if (!authToken) return openAuthModal();
+    if (!authToken) return redirectToSharedLogin();
     try {
         const resp = await fetch(`${apiBaseUrl}/api/admin/dashboard-bi`, {
             headers: { 'Authorization': `Bearer ${authToken}` }
         });
         if (resp.status === 401 || resp.status === 403) {
-            localStorage.removeItem('servify_bi_token');
             authToken = '';
-            return openAuthModal();
+            return redirectToSharedLogin();
         }
         const json = await resp.json();
         if (!resp.ok || !json.success) throw new Error(json.message || 'Error al cargar datos BI');
@@ -935,7 +897,6 @@ function updateDashboardUI() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('btnLoginBI').addEventListener('click', handleAdminLogin);
     document.getElementById('btnLogoutBI').addEventListener('click', () => {
         localStorage.removeItem('servify_bi_token');
         authToken = '';

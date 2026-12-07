@@ -9,6 +9,7 @@ const termsModal = document.getElementById('termsModal');
 const authModal = document.getElementById('authModal');
 const landingView = document.getElementById('vista-landing');
 const userView = document.getElementById('vista-usuario');
+const navUserAvatar = document.getElementById('navUserAvatar');
 let promptReturnFocus = null;
 let termsReturnFocus = null;
 let authReturnFocus = null;
@@ -105,6 +106,10 @@ function setupCampaignVideo() {
 function setupNavigation() {
     const toggle = document.getElementById('navToggle');
     const nav = document.getElementById('primaryNav');
+    navUserAvatar.addEventListener('error', () => {
+        navUserAvatar.hidden = true;
+        navUserAvatar.removeAttribute('src');
+    });
     const closeMenu = () => {
         nav.classList.remove('is-open');
         toggle.setAttribute('aria-expanded', 'false');
@@ -637,6 +642,12 @@ function renderProfile(profile) {
         : 'Consulta tu perfil y el estado de tus solicitudes. Para solicitar servicios o conversar, continúa en la app.';
     document.getElementById('navUserName').textContent = profile.nombre || 'Usuario Servify';
     document.getElementById('navUserRole').textContent = roleLabel;
+    navUserAvatar.hidden = !imageUrl;
+    if (imageUrl) {
+        navUserAvatar.src = imageUrl;
+    } else {
+        navUserAvatar.removeAttribute('src');
+    }
     const profileDescription = document.getElementById('profileDescription');
     profileDescription.textContent = profile.biografia || '';
     profileDescription.hidden = !isTech || !profile.biografia;
@@ -858,9 +869,25 @@ function getSessionToken() {
 
 function saveSessionToken(token) {
     try {
+        localStorage.removeItem('servify_bi_token');
         localStorage.setItem(sessionTokenKey, token);
     } catch {
         throw new Error('No se pudo guardar tu sesión en este navegador. Revisa la configuración de almacenamiento.');
+    }
+}
+
+function saveAdminSession(token) {
+    try {
+        localStorage.setItem('servify_bi_api', window.location.origin);
+        localStorage.setItem('servify_bi_token', token);
+        localStorage.removeItem(sessionTokenKey);
+    } catch (storageError) {
+        try {
+            localStorage.removeItem('servify_bi_token');
+        } catch (cleanupError) {
+            console.error('No se pudo limpiar el token de administrador:', cleanupError);
+        }
+        throw new Error('No se pudo guardar la sesión de administrador en este navegador.');
     }
 }
 
@@ -903,10 +930,17 @@ function clearPortal() {
     document.getElementById('activityHeading').textContent = 'Actividad reciente';
     document.getElementById('navUserName').textContent = '';
     document.getElementById('navUserRole').textContent = '';
+    navUserAvatar.hidden = true;
+    navUserAvatar.removeAttribute('src');
 }
 
 async function showAccount(token) {
     const profile = await requestJson('/api/users/perfil', token);
+    if (String(profile.rol || '').trim().toLowerCase() === 'admin') {
+        saveAdminSession(token);
+        window.location.assign('/bi');
+        return;
+    }
     renderProfile(profile);
     setAuthenticatedView(true);
     closeAuthModal(false);
@@ -945,8 +979,15 @@ async function handleAccountLogin(event) {
             throw new Error(data.mensaje || data.message || 'No se pudo iniciar sesión. Revisa tus credenciales.');
         }
 
-        saveSessionToken(data.token);
+        const role = String(data.usuario?.rol || data.rol || '').trim().toLowerCase();
         accountForm.reset();
+        if (role === 'admin') {
+            saveAdminSession(data.token);
+            window.location.assign('/bi');
+            return;
+        }
+
+        saveSessionToken(data.token);
         await showAccount(data.token);
     } catch (error) {
         try {
@@ -1100,5 +1141,16 @@ document.getElementById('retryRegistrationCategories').addEventListener('click',
 accountForm.addEventListener('submit', handleAccountLogin);
 accountRegisterForm.addEventListener('submit', handleAccountRegistration);
 document.getElementById('accountLogout').addEventListener('click', logoutAccount);
-restoreAccount();
+const loginRequested = new URLSearchParams(window.location.search).get('login') === '1';
+if (loginRequested) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('login');
+    window.history.replaceState(null, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+}
+restoreAccount().then(() => {
+    if (loginRequested && authModal.hidden) openAuthModal('login');
+}).catch((error) => {
+    console.error('No se pudo restaurar la sesión:', error);
+    if (loginRequested && authModal.hidden) openAuthModal('login');
+});
 checkBackendHealth();

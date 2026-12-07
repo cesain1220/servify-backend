@@ -42,9 +42,8 @@ app.use(express.static(path.join(__dirname, 'public'), {
         }
     }
 }));
-app.get('/login', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public/login.html'));
-});
+app.get('/login', (req, res) => res.redirect('/?login=1'));
+app.get('/login.html', (req, res) => res.redirect('/?login=1'));
 app.get('/bi', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/bi.html'));
 });

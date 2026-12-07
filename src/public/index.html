@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#071a2c" id="themeColorMeta">
-    <meta name="description" content="Servify conecta clientes con técnicos y profesionales confiables en El Salvador. Encuentra ayuda local para tu hogar y tus proyectos.">
+    <meta name="description" content="Servify conecta a personas con técnicos y profesionales para resolver necesidades del hogar, negocios y proyectos.">
     <title>Servify — Tu próximo servicio, resuelto</title>
     <script>
         try {
@@ -46,12 +46,14 @@
                     <a href="#campana">La campaña</a>
                     <button class="nav-auth-button" type="button" data-auth-open="login">Iniciar sesión</button>
                     <button class="button button-primary nav-auth-cta" type="button" data-auth-open="register">Crear cuenta</button>
-                    <a class="nav-admin" href="/login">Admin</a>
                 </div>
                 <div class="nav-authenticated" id="authenticatedNav" hidden>
                     <div class="nav-user" aria-live="polite">
-                        <b id="navUserName"></b>
-                        <span id="navUserRole"></span>
+                        <img id="navUserAvatar" class="nav-user-avatar" alt="" width="40" height="40" hidden>
+                        <div class="nav-user-copy">
+                            <b id="navUserName"></b>
+                            <span id="navUserRole"></span>
+                        </div>
                     </div>
                     <button class="button logout-button" id="accountLogout" type="button">Cerrar sesión</button>
                 </div>
@@ -71,7 +73,7 @@
             <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
             <div class="container hero-layout">
                 <div class="hero-copy" data-reveal>
-                    <p class="eyebrow"><span class="eyebrow-pulse"></span> Hecho para El Salvador</p>
+                    <p class="eyebrow"><span class="eyebrow-pulse"></span> Una plataforma para todos</p>
                     <h1>Tu próximo servicio,<br><span>resuelto.</span></h1>
                     <p class="hero-lede">Conecta con técnicos y profesionales de confianza para el hogar, tu negocio y todo lo que sigue.</p>
                     <div class="hero-actions">
@@ -188,7 +190,7 @@
             <div class="container">
                 <div class="about-layout">
                     <div class="section-intro about-copy" data-reveal>
-                        <p class="eyebrow eyebrow-dark">Sobre nosotros · El Salvador</p>
+                        <p class="eyebrow eyebrow-dark">Sobre nosotros</p>
                         <h2>El talento local, <span>más cerca.</span></h2>
                         <p>La misión de Servify es conectar de forma rápida y confiable a clientes con técnicos y profesionales locales. Desde reparaciones y mantenimiento del hogar hasta proyectos para tu negocio: encuentra personas, conversa y coordina desde un mismo lugar.</p>
                         <a class="text-action about-link" href="#portafolio">Explora los servicios <span aria-hidden="true">↓</span></a>
@@ -196,7 +198,7 @@
                     <div class="about-visual" data-reveal>
                         <div class="about-visual-heading"><span class="status-pulse"></span> Conexiones locales</div>
                         <div class="about-metrics">
-                            <article class="about-metric"><span class="metric-icon">⌖</span><b>El Salvador</b><small>Hecho para talento de tu zona</small></article>
+                            <article class="about-metric"><span class="metric-icon">⌖</span><b>En tu zona</b><small>Conecta con talento de tu comunidad</small></article>
                             <article class="about-metric"><span class="metric-icon">↗</span><b>Respuesta ágil</b><small>Solicitudes y postulaciones en un solo flujo</small></article>
                             <article class="about-metric"><span class="metric-icon">✓</span><b>Verificación guiada</b><small>CameraX · ML Kit · detección de parpadeo</small></article>
                             <article class="about-metric"><span class="metric-icon">◎</span><b>Coordinación en tiempo real</b><small>Chat y llamadas para organizar cada servicio</small></article>
@@ -207,7 +209,7 @@
                 <div class="values-grid">
                     <article class="value-card" data-reveal><span class="value-mark">01</span><h3>Confianza</h3><p>Perfiles y herramientas de verificación para que cada conexión empiece con más información.</p></article>
                     <article class="value-card" data-reveal><span class="value-mark">02</span><h3>Transparencia</h3><p>Cliente y profesional conversan, presentan propuestas y acuerdan directamente el alcance y precio.</p></article>
-                    <article class="value-card" data-reveal><span class="value-mark">03</span><h3>Talento local</h3><p>Impulsamos a profesionales salvadoreños y acercamos sus servicios a nuevas oportunidades.</p></article>
+                    <article class="value-card" data-reveal><span class="value-mark">03</span><h3>Talento local</h3><p>Impulsamos el talento profesional de cada comunidad y acercamos sus servicios a nuevas oportunidades.</p></article>
                 </div>
             </div>
         </section>
@@ -235,7 +237,7 @@
                             <h3>Revisión de una fuga doméstica</h3>
                             <p>Ejemplo de flujo: descripción del problema, propuesta del profesional y coordinación de visita.</p>
                             <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
-                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                            <small class="portfolio-context">Zona de ejemplo · Tu comunidad</small>
                         </div>
                     </article>
                     <article class="portfolio-card" data-portfolio-category="electric" data-reveal>
@@ -245,7 +247,7 @@
                             <h3>Diagnóstico de una instalación</h3>
                             <p>Ejemplo de solicitud para revisar una falla eléctrica y comparar propuestas.</p>
                             <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
-                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                            <small class="portfolio-context">Zona de ejemplo · Tu comunidad</small>
                         </div>
                     </article>
                     <article class="portfolio-card" data-portfolio-category="tech" data-reveal>
@@ -255,7 +257,7 @@
                             <h3>Configuración de equipo y red</h3>
                             <p>Ejemplo de coordinación para recibir soporte técnico en casa o en un negocio.</p>
                             <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
-                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                            <small class="portfolio-context">Zona de ejemplo · Tu comunidad</small>
                         </div>
                     </article>
                     <article class="portfolio-card" data-portfolio-category="maintenance" data-reveal>
@@ -265,7 +267,7 @@
                             <h3>Mantenimiento preventivo del hogar</h3>
                             <p>Ejemplo de seguimiento de una solicitud recurrente y acuerdo de alcance.</p>
                             <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
-                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                            <small class="portfolio-context">Zona de ejemplo · Tu comunidad</small>
                         </div>
                     </article>
                 </div>
@@ -662,7 +664,6 @@ MARCO LEGAL Y RESPONSABILIDADES PENALES
             <p>Conectamos personas con profesionales locales.</p>
             <div class="footer-links">
                 <a href="#como-funciona">Cómo funciona</a><a href="#sobre-nosotros">Sobre Servify</a><a href="#portafolio">Servicios</a><a href="#planes">Planes</a><a href="#resenas">Reseñas</a><button type="button" data-auth-open="login">Mi cuenta</button>
-                <a href="/login">Acceso admin</a><a href="/login">Acceso al Dashboard BI</a>
                 <a data-campaign-link="instagram" href="#" aria-disabled="true">Instagram</a><a data-campaign-link="tiktok" href="#" aria-disabled="true">TikTok</a>
                 <a href="#terminos">Términos y condiciones</a><button type="button" data-terms-open aria-haspopup="dialog">Política de privacidad</button>
             </div>
