@@ -34,7 +34,14 @@ app.post(
 app.use(express.json());
 
 // Servir archivos estáticos del Dashboard BI Web
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders(res, filePath) {
+        if (path.extname(filePath).toLowerCase() === '.apk') {
+            res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+            res.setHeader('Content-Disposition', 'attachment; filename="servify.apk"');
+        }
+    }
+}));
 app.get('/login', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/login.html'));
 });

@@ -34,7 +34,8 @@ function safeUrl(rawValue) {
 function setupCampaignLinks() {
     document.querySelectorAll('[data-campaign-link]').forEach((link) => {
         const key = link.dataset.campaignLink;
-        const url = safeUrl(campaignConfig[key] ?? campaignConfig[`${key}Url`]);
+        const configuredUrl = campaignConfig[key] ?? campaignConfig[`${key}Url`];
+        const url = safeUrl(configuredUrl) || (key === 'playStore' ? safeUrl(campaignConfig.apk) : null);
         const status = link.querySelector('.link-status');
 
         if (!url) {
@@ -50,6 +51,9 @@ function setupCampaignLinks() {
         link.removeAttribute('aria-disabled');
         link.removeAttribute('tabindex');
         link.classList.remove('is-disabled');
+        if (url.pathname.toLowerCase().endsWith('.apk') && !link.hasAttribute('download')) {
+            link.setAttribute('download', 'servify.apk');
+        }
         if (url.origin !== window.location.origin) {
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
