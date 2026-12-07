@@ -30,7 +30,7 @@
     <header class="site-header">
         <div class="container nav-wrap">
             <a class="brand" href="/" aria-label="Servify, inicio">
-                <span class="brand-symbol" aria-hidden="true">S</span>
+                <img class="brand-logo" src="/img_videos/logoServi.png" alt="" width="40" height="40">
                 <span>servify<span class="brand-period">.</span></span>
             </a>
             <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Abrir menú">
@@ -168,7 +168,7 @@
                 </div>
                 <div class="verification-panel" data-reveal>
                     <div class="verification-visual" aria-hidden="true">
-                        <div class="scan-ring"><span class="scan-eye"></span><span class="scan-eye"></span><span class="scan-smile"></span></div>
+                        <div class="scan-ring"><span class="scan-beam"></span><span class="scan-eye"></span><span class="scan-eye"></span><span class="scan-smile"></span></div>
                         <span class="scan-corner corner-tl"></span><span class="scan-corner corner-tr"></span>
                         <span class="scan-corner corner-bl"></span><span class="scan-corner corner-br"></span>
                         <span class="scan-status"><b>✓</b> Perfil validado</span>
@@ -408,15 +408,14 @@
                     </div>
                 </div>
                 <div class="video-card" data-reveal>
-                    <div class="video-topline"><span><i></i> VIDEO DE CAMPAÑA</span><span>01:00</span></div>
-                    <div class="video-frame" id="campaignVideo" aria-label="Video publicitario de Servify">
-                        <div class="video-placeholder">
-                            <span class="video-play" aria-hidden="true">▶</span>
-                            <b>Tu historia de Servify va aquí</b>
-                            <span>Configura un enlace de YouTube o un archivo MP4</span>
-                        </div>
+                    <div class="video-topline"><span><i></i> VIDEO DE CAMPAÑA</span></div>
+                    <div class="video-frame" id="campaignVideo">
+                        <video controls playsinline preload="metadata" aria-label="Video de campaña de Servify">
+                            <source src="/img_videos/servifyVideo.mp4" type="video/mp4">
+                            Tu navegador no admite la reproducción de video.
+                        </video>
                     </div>
-                    <div class="video-caption"><span>Servify · Conecta con profesionales locales</span><span class="video-caption-mark">S</span></div>
+                    <div class="video-caption"><span>Servify · Conecta con profesionales locales</span><img class="video-caption-logo" src="/img_videos/logoServi.png" alt="" width="36" height="36"></div>
                 </div>
             </div>
         </section>
@@ -659,7 +658,7 @@ MARCO LEGAL Y RESPONSABILIDADES PENALES
 
     <footer class="site-footer">
         <div class="container footer-main">
-            <a class="brand brand-footer" href="/" aria-label="Servify, inicio"><span class="brand-symbol" aria-hidden="true">S</span><span>servify<span class="brand-period">.</span></span></a>
+            <a class="brand brand-footer" href="/" aria-label="Servify, inicio"><img class="brand-logo" src="/img_videos/logoServi.png" alt="" width="34" height="34"><span>servify<span class="brand-period">.</span></span></a>
             <p>Conectamos personas con profesionales locales.</p>
             <div class="footer-links">
                 <a href="#como-funciona">Cómo funciona</a><a href="#sobre-nosotros">Sobre Servify</a><a href="#portafolio">Servicios</a><a href="#planes">Planes</a><a href="#resenas">Reseñas</a><button type="button" data-auth-open="login">Mi cuenta</button>
