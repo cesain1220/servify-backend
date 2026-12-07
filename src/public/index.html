@@ -39,23 +39,20 @@
             <nav class="nav-links" id="primaryNav" aria-label="Navegación principal">
                 <div class="nav-public" id="publicNav">
                     <a href="#como-funciona">Cómo funciona</a>
+                    <a href="#sobre-nosotros">Sobre Servify</a>
+                    <a href="#portafolio">Servicios</a>
                     <a href="#planes">Planes</a>
+                    <a href="#resenas">Reseñas</a>
                     <a href="#campana">La campaña</a>
                     <button class="nav-auth-button" type="button" data-auth-open="login">Iniciar sesión</button>
                     <button class="button button-primary nav-auth-cta" type="button" data-auth-open="register">Crear cuenta</button>
                     <a class="nav-admin" href="/login">Admin</a>
-                    <a class="button button-nav" data-campaign-link="playStore" href="#" aria-disabled="true">
-                        Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
-                    </a>
                 </div>
                 <div class="nav-authenticated" id="authenticatedNav" hidden>
                     <div class="nav-user" aria-live="polite">
                         <b id="navUserName"></b>
                         <span id="navUserRole"></span>
                     </div>
-                    <a class="button button-nav" data-campaign-link="playStore" href="#" aria-disabled="true">
-                        Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
-                    </a>
                     <button class="button logout-button" id="accountLogout" type="button">Cerrar sesión</button>
                 </div>
                 <button class="theme-toggle" id="themeToggle" type="button" aria-label="Activar modo oscuro" aria-pressed="false" title="Activar modo oscuro">
@@ -79,7 +76,7 @@
                     <p class="hero-lede">Conecta con técnicos y profesionales de confianza para el hogar, tu negocio y todo lo que sigue.</p>
                     <div class="hero-actions">
                         <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">
-                            Descarga Servify <span aria-hidden="true">↗</span><small class="link-status"></small>
+                            Descargar app <span aria-hidden="true">↗</span><small class="link-status"></small>
                         </a>
                         <button class="button button-account" type="button" data-auth-open="register">Crear cuenta</button>
                         <button class="button button-account" type="button" data-auth-open="login">Iniciar sesión</button>
@@ -187,61 +184,224 @@
             </div>
         </section>
 
+        <section class="section about-section" id="sobre-nosotros">
+            <div class="container">
+                <div class="about-layout">
+                    <div class="section-intro about-copy" data-reveal>
+                        <p class="eyebrow eyebrow-dark">Sobre nosotros · El Salvador</p>
+                        <h2>El talento local, <span>más cerca.</span></h2>
+                        <p>La misión de Servify es conectar de forma rápida y confiable a clientes con técnicos y profesionales locales. Desde reparaciones y mantenimiento del hogar hasta proyectos para tu negocio: encuentra personas, conversa y coordina desde un mismo lugar.</p>
+                        <a class="text-action about-link" href="#portafolio">Explora los servicios <span aria-hidden="true">↓</span></a>
+                    </div>
+                    <div class="about-visual" data-reveal>
+                        <div class="about-visual-heading"><span class="status-pulse"></span> Conexiones locales</div>
+                        <div class="about-metrics">
+                            <article class="about-metric"><span class="metric-icon">⌖</span><b>El Salvador</b><small>Hecho para talento de tu zona</small></article>
+                            <article class="about-metric"><span class="metric-icon">↗</span><b>Respuesta ágil</b><small>Solicitudes y postulaciones en un solo flujo</small></article>
+                            <article class="about-metric"><span class="metric-icon">✓</span><b>Verificación guiada</b><small>CameraX · ML Kit · detección de parpadeo</small></article>
+                            <article class="about-metric"><span class="metric-icon">◎</span><b>Coordinación en tiempo real</b><small>Chat y llamadas para organizar cada servicio</small></article>
+                        </div>
+                        <div class="about-visual-foot"><span>Confianza</span><i></i><span>Transparencia</span><i></i><span>Talento local</span></div>
+                    </div>
+                </div>
+                <div class="values-grid">
+                    <article class="value-card" data-reveal><span class="value-mark">01</span><h3>Confianza</h3><p>Perfiles y herramientas de verificación para que cada conexión empiece con más información.</p></article>
+                    <article class="value-card" data-reveal><span class="value-mark">02</span><h3>Transparencia</h3><p>Cliente y profesional conversan, presentan propuestas y acuerdan directamente el alcance y precio.</p></article>
+                    <article class="value-card" data-reveal><span class="value-mark">03</span><h3>Talento local</h3><p>Impulsamos a profesionales salvadoreños y acercamos sus servicios a nuevas oportunidades.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section portfolio-section" id="portafolio">
+            <div class="container">
+                <div class="section-intro section-intro-center" data-reveal>
+                    <p class="eyebrow eyebrow-dark">Portafolio · vista de ejemplo</p>
+                    <h2>Soluciones para lo <span>cotidiano.</span></h2>
+                    <p>Explora ejemplos ilustrativos de cómo se presenta un servicio realizado. No representan trabajos ni transacciones reales.</p>
+                </div>
+                <div class="portfolio-filters" role="group" aria-label="Filtrar ejemplos por categoría">
+                    <button class="portfolio-filter is-active" type="button" data-portfolio-filter="all" aria-pressed="true">Todos</button>
+                    <button class="portfolio-filter" type="button" data-portfolio-filter="home" aria-pressed="false">Hogar y Plomería</button>
+                    <button class="portfolio-filter" type="button" data-portfolio-filter="electric" aria-pressed="false">Electricidad</button>
+                    <button class="portfolio-filter" type="button" data-portfolio-filter="tech" aria-pressed="false">Tecnología y Soporte</button>
+                    <button class="portfolio-filter" type="button" data-portfolio-filter="maintenance" aria-pressed="false">Mantenimiento</button>
+                </div>
+                <p class="portfolio-status" id="portfolioStatus" role="status" aria-live="polite">Mostrando 4 ejemplos ilustrativos</p>
+                <div class="portfolio-grid" id="portfolioGrid">
+                    <article class="portfolio-card" data-portfolio-category="home" data-reveal>
+                        <div class="portfolio-art portfolio-art-water" aria-hidden="true"><span>CASO 01</span><b>H<sub>2</sub>O</b><i></i></div>
+                        <div class="portfolio-card-body">
+                            <div class="portfolio-card-meta"><span class="category-badge">Hogar y Plomería</span><span class="demo-badge">Demo</span></div>
+                            <h3>Revisión de una fuga doméstica</h3>
+                            <p>Ejemplo de flujo: descripción del problema, propuesta del profesional y coordinación de visita.</p>
+                            <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
+                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                        </div>
+                    </article>
+                    <article class="portfolio-card" data-portfolio-category="electric" data-reveal>
+                        <div class="portfolio-art portfolio-art-power" aria-hidden="true"><span>CASO 02</span><b>ϟ</b><i></i></div>
+                        <div class="portfolio-card-body">
+                            <div class="portfolio-card-meta"><span class="category-badge">Electricidad</span><span class="demo-badge">Demo</span></div>
+                            <h3>Diagnóstico de una instalación</h3>
+                            <p>Ejemplo de solicitud para revisar una falla eléctrica y comparar propuestas.</p>
+                            <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
+                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                        </div>
+                    </article>
+                    <article class="portfolio-card" data-portfolio-category="tech" data-reveal>
+                        <div class="portfolio-art portfolio-art-tech" aria-hidden="true"><span>CASO 03</span><b>⌘</b><i></i></div>
+                        <div class="portfolio-card-body">
+                            <div class="portfolio-card-meta"><span class="category-badge">Tecnología y Soporte</span><span class="demo-badge">Demo</span></div>
+                            <h3>Configuración de equipo y red</h3>
+                            <p>Ejemplo de coordinación para recibir soporte técnico en casa o en un negocio.</p>
+                            <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
+                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                        </div>
+                    </article>
+                    <article class="portfolio-card" data-portfolio-category="maintenance" data-reveal>
+                        <div class="portfolio-art portfolio-art-care" aria-hidden="true"><span>CASO 04</span><b>✳</b><i></i></div>
+                        <div class="portfolio-card-body">
+                            <div class="portfolio-card-meta"><span class="category-badge">Mantenimiento</span><span class="demo-badge">Demo</span></div>
+                            <h3>Mantenimiento preventivo del hogar</h3>
+                            <p>Ejemplo de seguimiento de una solicitud recurrente y acuerdo de alcance.</p>
+                            <div class="portfolio-result"><span>Tiempo de resolución</span><b>Se acuerda en el chat</b></div>
+                            <small class="portfolio-context">Zona de ejemplo · El Salvador</small>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
         <section class="section section-plans" id="planes">
             <div class="container">
-                <div class="section-intro section-intro-center">
-                    <p class="eyebrow eyebrow-dark">Un Servify para cada necesidad</p>
-                    <h2>Empieza por lo que <span>necesitas.</span></h2>
-                    <p>Elige tu forma de participar. Los planes y precios vigentes se muestran en la aplicación antes de confirmar.</p>
+                <div class="section-intro section-intro-center" data-reveal>
+                    <p class="eyebrow eyebrow-dark">Planes transparentes</p>
+                    <h2>Elige cómo crecer <span>con Servify.</span></h2>
+                    <p>Sin comisiones por los servicios. Las membresías para profesionales son opcionales.</p>
                 </div>
-                <div class="plans-grid">
-                    <article class="plan-card" data-reveal>
-                        <div class="plan-top"><span class="plan-icon">⌂</span><span class="plan-label">Para encontrar ayuda</span></div>
-                        <h3>Cliente</h3>
-                        <p class="plan-description">Publica lo que necesitas y encuentra profesionales para tu hogar o proyecto.</p>
-                        <ul>
-                            <li>Explorar perfiles profesionales</li>
-                            <li>Crear y seguir solicitudes</li>
-                            <li>Coordinar por mensajería</li>
-                        </ul>
-                        <button class="button button-outline" type="button" data-auth-open="register" data-auth-role="cliente">Crear cuenta cliente <span aria-hidden="true">→</span></button>
+                <div class="plan-tabs" role="tablist" aria-label="Mostrar planes por tipo de cuenta">
+                    <button class="plan-tab is-active" id="planTabClient" type="button" role="tab" aria-selected="true" aria-controls="clientPlanPanel" data-plan-tab="cliente" tabindex="0">Soy cliente</button>
+                    <button class="plan-tab" id="planTabProfessional" type="button" role="tab" aria-selected="false" aria-controls="professionalPlanPanel" data-plan-tab="profesional" tabindex="-1">Soy profesional</button>
+                </div>
+                <div class="plan-panel" id="clientPlanPanel" role="tabpanel" aria-labelledby="planTabClient" data-plan-panel="cliente">
+                    <div class="plans-grid plans-grid-single">
+                        <article class="plan-card" data-reveal>
+                            <div class="plan-top"><span class="plan-icon">⌂</span><span class="plan-label">Para encontrar ayuda</span></div>
+                            <h3>Cliente</h3>
+                            <p class="plan-price"><strong>$0</strong><span> / gratis</span></p>
+                            <p class="plan-description">Publica lo que necesitas y encuentra profesionales para tu hogar, reparaciones, mantenimiento y proyectos.</p>
+                            <ul>
+                                <li>Explorar perfiles profesionales</li>
+                                <li>Crear y seguir solicitudes</li>
+                                <li>Coordinar por chat y llamadas</li>
+                                <li>Sin comisión de Servify por el servicio</li>
+                            </ul>
+                            <div class="plan-exclusions"><b>No incluye</b><span>El costo del trabajo, que se acuerda directamente con el profesional.</span></div>
+                            <button class="button button-outline" type="button" data-auth-open="register" data-auth-role="cliente">Crear cuenta cliente <span aria-hidden="true">→</span></button>
+                        </article>
+                    </div>
+                </div>
+                <div class="plan-panel" id="professionalPlanPanel" role="tabpanel" aria-labelledby="planTabProfessional" data-plan-panel="profesional" hidden>
+                    <div class="plans-grid">
+                        <article class="plan-card" data-reveal>
+                            <div class="plan-top"><span class="plan-icon">◇</span><span class="plan-label">Empieza gratis</span></div>
+                            <h3>Profesional Base</h3>
+                            <p class="plan-price"><strong>$0</strong><span> / sin costo</span></p>
+                            <p class="plan-description">Crea tu perfil y empieza a conectar con solicitudes de servicios.</p>
+                            <ul>
+                                <li>Perfil con oficio y experiencia</li>
+                                <li>Consultar y postularse a solicitudes</li>
+                                <li>Coordinar con clientes desde Servify</li>
+                                <li>Sin comisión por servicios realizados</li>
+                            </ul>
+                            <div class="plan-exclusions"><b>No incluye</b><span>Insignias ni beneficios de prioridad de las membresías Semanal y PRO.</span></div>
+                            <button class="button button-outline" type="button" data-auth-open="register" data-auth-role="tecnico">Crear cuenta profesional <span aria-hidden="true">→</span></button>
+                        </article>
+                        <article class="plan-card" data-reveal>
+                            <div class="plan-top"><span class="plan-icon plan-icon-blue">✦</span><span class="plan-label">Membresía semanal</span></div>
+                            <h3>Plan Semanal</h3>
+                            <p class="plan-price"><strong>$3.99</strong><span> / semana</span></p>
+                            <p class="plan-description">Más visibilidad para impulsar tu perfil y tus postulaciones.</p>
+                            <ul>
+                                <li>Insignia celeste en el perfil</li>
+                                <li>Postulación prioritaria a solicitudes</li>
+                                <li>Soporte estándar</li>
+                                <li>Sin comisión por servicios</li>
+                            </ul>
+                            <div class="plan-exclusions"><b>No incluye</b><span>La insignia VIP ni la presencia destacada del plan PRO.</span></div>
+                            <p class="plan-payment-note">Pagos vía Stripe y otros métodos disponibles en Servify.</p>
+                            <button class="button button-outline" type="button" data-mobile-action="Consultar el Plan Semanal">Ver Plan Semanal <span aria-hidden="true">→</span></button>
+                        </article>
+                        <article class="plan-card plan-card-featured" data-reveal>
+                            <div class="plan-ribbon">Más popular</div>
+                            <div class="plan-top"><span class="plan-icon plan-icon-gold">✦</span><span class="plan-label">Membresía mensual</span></div>
+                            <h3>Servify PRO</h3>
+                            <p class="plan-price"><strong>$6.99</strong><span> / mes</span></p>
+                            <p class="plan-description">Beneficios VIP para destacar y recibir oportunidades directamente.</p>
+                            <ul>
+                                <li>Insignia VIP dorada en el perfil</li>
+                                <li>Aparición en “Profesionales Destacados” del Home</li>
+                                <li>Máxima prioridad en búsquedas de clientes</li>
+                                <li>Recepción de solicitudes directas y llamadas</li>
+                            </ul>
+                            <div class="plan-exclusions"><b>No incluye</b><span>Garantía de recibir solicitudes o contrataciones.</span></div>
+                            <p class="plan-payment-note">Pago vía Stripe. Sin comisión por servicios.</p>
+                            <button class="button button-primary" type="button" data-mobile-action="Consultar Servify PRO">Ver Servify PRO <span aria-hidden="true">→</span></button>
+                        </article>
+                    </div>
+                </div>
+                <p class="plans-disclaimer">Los planes de suscripción son opcionales. Vigencia, métodos de pago y condiciones se muestran antes de confirmar la contratación en la app.</p>
+            </div>
+        </section>
+
+        <section class="section reviews-section" id="resenas">
+            <div class="container">
+                <div class="section-intro section-intro-center" data-reveal>
+                    <p class="eyebrow eyebrow-dark">Ejemplos de reseñas</p>
+                    <h2>Construye confianza con <span>buenos trabajos y buenas reseñas.</span></h2>
+                    <p>Las siguientes reseñas ilustrativas muestran cómo clientes y profesionales pueden compartir su experiencia después de completar un servicio.</p>
+                </div>
+                <div class="reviews-overview" data-reveal>
+                    <div class="reviews-process-label">
+                        <svg class="reviews-process-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5A7.5 7.5 0 1 1 20 11.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M7.5 10.5h9m-9 3h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        <b>Calificación mutua</b>
+                        <small>Al cerrar el servicio</small>
+                    </div>
+                    <p>Al finalizar el trabajo y completar el proceso en la app, se habilita la calificación para ambas partes: el cliente puede calificar al profesional y el profesional al cliente. Cada valoración refleja la experiencia de ese servicio.</p>
+                </div>
+                <div class="reviews-grid">
+                    <article class="review-card" data-reveal>
+                        <div class="review-card-top"><span class="review-avatar">MR</span><div><b>María R. · Cliente</b><small>Hogar y Plomería</small></div><span class="demo-badge">Ejemplo</span></div>
+                        <div class="review-stars" aria-label="Puntuación ficticia de ejemplo: cinco de cinco estrellas">★★★★★</div>
+                        <p>“Tenía una fuga debajo del lavamanos. Publiqué la solicitud, recibí una propuesta y coordinamos por el chat. La reparación quedó lista en la visita.”</p>
+                        <small class="review-footnote">Reseña ilustrativa</small>
                     </article>
-                    <article class="plan-card" data-reveal>
-                        <div class="plan-top"><span class="plan-icon plan-icon-amber">✦</span><span class="plan-label">Para ofrecer tu talento</span></div>
-                        <h3>Profesional</h3>
-                        <p class="plan-description">Crea tu perfil y conecta con nuevas solicitudes de trabajo.</p>
-                        <ul>
-                            <li>Perfil con oficio y experiencia</li>
-                            <li>Explorar y responder solicitudes</li>
-                            <li>Gestionar agenda y servicios</li>
-                        </ul>
-                        <button class="button button-outline" type="button" data-auth-open="register" data-auth-role="tecnico">Crear cuenta profesional <span aria-hidden="true">→</span></button>
+                    <article class="review-card" data-reveal>
+                        <div class="review-card-top"><span class="review-avatar review-avatar-pro">CM</span><div><b>Carlos M. · Técnico</b><small>Electricidad</small></div><span class="demo-badge">Ejemplo</span></div>
+                        <div class="review-stars" aria-label="Puntuación ficticia de ejemplo: cinco de cinco estrellas">★★★★★</div>
+                        <p>“Me llegó una solicitud con los detalles claros. Pude explicar el trabajo y acordar el horario con el cliente antes de ir.”</p>
+                        <small class="review-footnote">Reseña ilustrativa</small>
                     </article>
-                    <article class="plan-card plan-card-featured" data-reveal>
-                        <div class="plan-ribbon">Más visibilidad</div>
-                        <div class="plan-top"><span class="plan-icon plan-icon-dark">↗</span><span class="plan-label">Para impulsar tu perfil</span></div>
-                        <h3>Profesional PRO</h3>
-                        <p class="plan-description">Opciones de membresía para profesionales que buscan destacar en Servify.</p>
-                        <ul>
-                            <li>Beneficios asociados a membresía</li>
-                            <li>Más exposición dentro de la plataforma</li>
-                            <li>Consulta el plan disponible en la app</li>
-                        </ul>
-                        <button class="button button-primary" type="button" data-mobile-action="Consultar planes PRO">Consultar en la app <span aria-hidden="true">↗</span></button>
+                    <article class="review-card" data-reveal>
+                        <div class="review-card-top"><span class="review-avatar review-avatar-gold">AP</span><div><b>Ana P. · Cliente</b><small>Tecnología y Soporte</small></div><span class="demo-badge">Ejemplo</span></div>
+                        <div class="review-stars" aria-label="Puntuación ficticia de ejemplo: cuatro de cinco estrellas">★★★★☆</div>
+                        <p>“Necesitaba ayuda para instalar el router. Revisé el perfil del profesional y coordinamos una visita por la app; desde el inicio supe qué íbamos a revisar.”</p>
+                        <small class="review-footnote">Reseña ilustrativa</small>
                     </article>
                 </div>
-                <p class="plans-disclaimer">Las funciones y condiciones pueden variar según el rol y el plan activo en la aplicación.</p>
             </div>
         </section>
 
         <section class="campaign-section" id="campana">
             <div class="container campaign-layout">
                 <div class="campaign-copy" data-reveal>
-                    <p class="eyebrow">Mira Servify en acción</p>
-                    <h2>Una nueva forma de resolver lo cotidiano.</h2>
-                    <p>Descubre cómo clientes y profesionales pueden encontrarse, conversar y coordinar servicios con Servify.</p>
+                    <p class="eyebrow">Descarga y comunidad</p>
+                    <h2>Empieza a conectar con talento local.</h2>
+                    <p>Visita nuestra página de lanzamiento o descarga el APK directamente. También puedes seguir las novedades de Servify en redes sociales.</p>
                     <div class="campaign-links">
-                        <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Google Play <span aria-hidden="true">↗</span><small class="link-status"></small></a>
                         <a class="button button-social" data-campaign-link="instagram" href="#" aria-disabled="true">Instagram <span aria-hidden="true">↗</span><small class="link-status"></small></a>
                         <a class="button button-social" data-campaign-link="tiktok" href="#" aria-disabled="true">TikTok <span aria-hidden="true">↗</span><small class="link-status"></small></a>
                         <a class="campaign-apk" data-campaign-link="apk" href="/servify.apk" download="servify.apk">Descargar APK directamente <span aria-hidden="true">↓</span><small class="link-status"></small></a>
@@ -261,11 +421,234 @@
             </div>
         </section>
 
+        <section class="section terms-section" id="terminos">
+            <div class="container">
+                <div class="section-intro terms-intro" data-reveal>
+                    <p class="eyebrow eyebrow-dark">Transparencia y privacidad</p>
+                    <h2>Conoce tus <span>derechos y responsabilidades.</span></h2>
+                    <p>Consulta los documentos que rigen el uso de Servify. Abre cada apartado para leer el texto completo.</p>
+                    <button class="button button-outline" type="button" data-terms-open aria-haspopup="dialog">Leer documentos en ventana cómoda <span aria-hidden="true">↗</span></button>
+                </div>
+                <div class="legal-documents" id="legalDocuments">
+                    <details class="legal-document">
+                        <summary>Términos y condiciones generales de uso</summary>
+                        <pre class="legal-text">TÉRMINOS Y CONDICIONES GENERALES DE USO - SERVIFY
+
+Artículo 1. Definiciones
+1.1 Servify: aplicación móvil que facilita el contacto entre personas que necesitan un servicio técnico y personas que lo ofrecen.
+1.2 Cliente: usuario que publica solicitudes de servicio y elige a un técnico.
+1.3 Técnico: usuario que ofrece servicios, consulta solicitudes y se postula a ellas con una propuesta.
+1.4 Administrador: personal autorizado de Servify con acceso a funciones de supervisión.
+1.5 Solicitud: descripción de un trabajo que el cliente requiere. Postulación: propuesta del técnico (precio, tiempo y mensaje). Acuerdo: monto final aceptado por ambas partes en el chat.
+1.6 Datos personales: toda información que identifica o hace identificable a una persona (por ejemplo nombre, teléfono, correo, ubicación).
+
+Artículo 2. Aceptación y requisitos para usar Servify
+2.1 Al crear una cuenta, el usuario declara que leyó y acepta estos Términos y la Política de Privacidad. Si no está de acuerdo, no debe registrarse ni usar la aplicación.
+2.2 Para registrarse se requiere ser mayor de 18 años y tener capacidad legal para obligarse. Servify no está dirigida a menores de edad.
+2.3 Cada persona puede tener una sola cuenta y debe elegir el rol que le corresponde (cliente o técnico).
+2.4 Servify guardará la fecha, la versión de los documentos y el rol con que el usuario aceptó, como constancia del consentimiento.
+
+Artículo 3. Naturaleza del servicio: Servify es un intermediario tecnológico
+3.1 Servify únicamente facilita el encuentro y la comunicación entre clientes y técnicos. No presta los servicios técnicos, no los supervisa y no es parte del contrato que se celebre entre ellos.
+3.2 Los técnicos son profesionales independientes. No existe relación laboral, de sociedad ni de representación entre Servify y los técnicos.
+3.3 Servify no garantiza la calidad, seguridad, legalidad o resultado de los trabajos, ni que un cliente reciba propuestas o que un técnico reciba trabajos.
+3.4 En la versión actual, los pagos por los trabajos se acuerdan y realizan directamente entre cliente y técnico. Servify no procesa, retiene ni garantiza pagos entre usuarios.
+
+Artículo 4. Cuenta y seguridad de acceso
+4.1 El usuario debe dar información veraz, completa y actualizada, y mantenerla al día.
+4.2 El usuario es responsable de la confidencialidad de su contraseña y de toda actividad realizada desde su cuenta. Debe avisar de inmediato al soporte de la aplicación si sospecha un uso no autorizado.
+4.3 Está prohibido suplantar la identidad de otra persona, crear cuentas con datos falsos o ceder la cuenta a terceros.
+
+Artículo 5. Comunicaciones: chat y llamadas
+5.1 El chat y las llamadas de voz o video son para coordinar el servicio. Deben usarse con respeto; están prohibidos el acoso, las amenazas, el contenido sexual, discriminatorio o ilegal y el envío de publicidad no solicitada.
+5.2 Los mensajes se almacenan para que los participantes puedan consultar el historial. Cada llamada deja un registro en el chat (tipo, resultado y duración). Servify no graba el audio ni el video de las llamadas.
+5.3 Al cancelar un acuerdo, el chat queda deshabilitado pero los mensajes se conservan. Cada participante decide si vacía o elimina el chat de su lista; vaciar solo afecta a quien lo hace.
+5.4 Ningún usuario puede grabar o difundir conversaciones, llamadas o imágenes de otra persona sin su consentimiento.
+
+Artículo 6. Contenido del usuario y reseñas
+6.1 El usuario conserva la titularidad del contenido que sube (fotos, textos, reseñas) y declara tener derecho a hacerlo.
+6.2 Otorga a Servify una licencia no exclusiva y limitada para almacenarlo y mostrarlo dentro de la plataforma con el fin de prestar el servicio.
+6.3 Servify puede retirar contenido que infrinja estos Términos o la ley.
+
+Artículo 7. Conductas prohibidas
+- Fraude, estafa o engaño a otros usuarios, incluido el uso de ofertas falsas.
+- Suplantar identidad, crear perfiles falsos o manipular calificaciones.
+- Acceder sin autorización a cuentas, sistemas o datos; intentar vulnerar la seguridad de la app o del servidor.
+- Usar bots, automatizaciones o ingeniería inversa para extraer datos de la plataforma.
+- Recopilar datos de otros usuarios con fines distintos al servicio.
+- Usar la plataforma para actividades ilícitas, o para acosar, amenazar o discriminar.
+
+Artículo 8. Seguridad personal
+8.1 Los servicios se prestan, en muchos casos, en el domicilio del cliente. Se recomienda a ambas partes: verificar la identidad de la otra persona, acordar el alcance y el precio por escrito en el chat antes de iniciar, y avisar a un familiar o conocido de la visita.
+8.2 Ante una situación de riesgo, el usuario debe contactar a las autoridades competentes. Servify no es un servicio de emergencia.
+
+Artículo 9. Suspresión, terminación y eliminación de cuenta
+9.1 Servify puede suspender o cerrar cuentas que incumplan estos Términos, ofrezcan riesgo para otros usuarios o sean requeridas por una autoridad competente.
+9.2 El usuario puede eliminar su cuenta desde su perfil. La eliminación borra sus datos personales según se explica en la Política de Privacidad.
+9.3 Las obligaciones ya asumidas (por ejemplo, un acuerdo en curso) deben cumplirse o cancelarse conforme a estos Términos antes de eliminar la cuenta.
+
+Artículo 10. Limitación de responsabilidad
+10.1 En la medida permitida por la ley, Servify no responde por daños, pérdidas o perjuicios derivados de los servicios prestados por los técnicos, de acuerdos entre usuarios o del contenido que ellos publiquen.
+10.2 Servify no garantiza disponibilidad continua. Puede haber interrupciones por mantenimiento, fallos de terceros (servidores, red, proveedores de llamadas) o causas de fuerza mayor.
+10.3 Nada en estos Términos limita derechos que la ley reconozca irrenunciablemente a los consumidores ni la responsabilidad que no pueda excluirse legalmente.
+
+Artículo 11. Propiedad intelectual
+11.1 El nombre Servify, su logotipo, diseño y código son propiedad de sus titulares. Se prohíbe copiarlos o usarlos sin autorización.
+
+Artículo 12. Cambios a los Términos
+12.1 Servify podrá actualizar estos Términos. Los cambios importantes se notificarán en la aplicación y, cuando la ley lo exija, se pedirá una nueva aceptación. Continuar usando la app tras el aviso implica aceptar los cambios.
+
+Artículo 13. Ley aplicable, controversias y contacto
+13.1 Estos Términos se rigen por las leyes de la República de El Salvador.
+13.2 Las partes intentarán resolver cualquier controversia de buena fe. De no lograrse, se someten a los tribunales competentes de Santa Ana, Santa Ana, sin perjuicio de los derechos de los consumidores.
+13.3 Contacto: servify124@gmail.com • Responsable: Servify</pre>
+                    </details>
+                    <details class="legal-document">
+                        <summary>Términos y condiciones: cliente</summary>
+                        <pre class="legal-text">PARTE 2: TÉRMINOS Y CONDICIONES: CLIENTE - SERVIFY
+
+Artículo 1. Objeto y Aceptación de los Términos
+Los presentes términos regulan el uso de Servify por parte del Cliente. Al registrarte y presionar continuar, declaras formalmente que eres mayor de edad y otorgas tu consentimiento libre, previo e informado para el uso de la plataforma.
+
+Artículo 2. Recopilación y Finalidad de Datos de Contacto
+La plataforma recopila nombre completo, número telefónico activo y correo electrónico verificado para crear el perfil, notificar el estado de solicitudes y comunicarnos directamente con el soporte.
+
+Artículo 3. Geolocalización y Rastreo GPS
+Autorizas de manera expresa el acceso y rastreo de tu ubicación geográfica precisa mediante el GPS del dispositivo con los siguientes fines:
+- Ubicar con exactitud la dirección física donde requieres el servicio técnico.
+- Calcular distancias de proximidad y optimizar tiempos de llegada.
+- Conectarte con los técnicos calificados más cercanos a tu zona.
+
+Artículo 4. Comunicaciones en Vivo (Agora y WebRTC SDKs)
+Autorizas el uso de cámara y micrófono para llamadas y videollamadas en tiempo real:
+- Propósito: Evaluación técnica preliminar, recepción de presupuestos y diagnóstico de averías en vivo sin visitas presenciales inmediatas.
+- Privacidad garantizada: No se realizan grabaciones ni almacenamiento digital del contenido audiovisual, protegiendo la intimidad de tu hogar.
+
+Artículo 5. Obligaciones y Compromisos del Cliente
+Te comprometes a:
+- Describir solicitudes con claridad, honestidad y fotos reales.
+- Publicar exclusivamente servicios lícitos.
+- Tratar con respeto al técnico, estar disponible en la fecha acordada y permitir un acceso seguro.
+
+Artículo 6. Negociación, Acuerdos y Precios
+- Elección y acuerdo: Puedes aceptar o rechazar propuestas libremente. Al aceptar, se abre un chat exclusivo y la solicitud pasa a estado "en proceso".
+- Precio acordado: El monto aceptado de mutuo acuerdo en el chat es el valor final que las partes se comprometen a respetar.
+
+Artículo 7. Cancelaciones, Reseñas y Responsabilidad
+- Queda prohibido cancelar reiteradamente o dejar de responder al profesional. Las reseñas deben basarse en experiencias reales y respetuosas.
+- Eres el único responsable de verificar la identidad del técnico antes de permitirle el ingreso a tu domicilio.
+
+Artículo 8. Derechos ARCO
+Conservas tu derecho irrenunciable a ejercer tus Derechos ARCO (Acceso, Rectificación, Cancelación y Oposición) directamente a través del soporte de la app.</pre>
+                    </details>
+                    <details class="legal-document">
+                        <summary>Términos y condiciones: profesional</summary>
+                        <pre class="legal-text">PARTE 2: TÉRMINOS Y CONDICIONES: PROFESIONAL - SERVIFY
+
+Artículo 1. Naturaleza del Vínculo y Verificación de Identidad
+Al registrarte como proveedor independiente en Servify, aceptas someterte a los protocolos obligatorios de validación de identidad para garantizar la seguridad del ecosistema y la confianza del usuario final.
+
+Artículo 2. Declaraciones y Requisitos del Profesional
+Declaras y garantizas formalmente que:
+- Cuentas con la capacidad, conocimientos y, cuando la ley de la República de El Salvador lo exija, los permisos, licencias o certificaciones oficiales para el servicio que ofreces.
+- La información proporcionada en tu perfil (oficio, años de experiencia, descripción y especialidades) es verdadera y comprobable.
+- Actúas como profesional independiente, por lo que eres el único responsable de tus impuestos, seguros y obligaciones legales o tributarias.
+
+Artículo 3. Postulaciones, Negociación y Ejecución de Servicios
+- Postulaciones: Debes postularte de buena fe, ofertando un precio y un tiempo que puedas cumplir responsablemente. No puedes postularte dos veces a una misma solicitud. Tiene la facultad de ignorar solicitudes, lo cual únicamente las ocultará de su vista.
+- Negociación: Puedes proponer en el chat un precio distinto al estimado inicialmente. Una oferta aceptada por ambas partes obliga a respetar rigurosamente dicho monto final.
+- Ejecución: Debes realizar la labor con diligencia profesional, acatar las normas de seguridad y dejar el área de trabajo limpia. Respondes civil y legalmente por daños causados por negligencia comprobada.
+
+Artículo 4. Ubicación Geográfica y Monitoreo GPS
+Autorizas de manera expresa el uso y rastreo de tu ubicación mediante el dispositivo móvil para calcular tu distancia exacta respecto a las solicitudes activas, optimizar la asignación de trabajos cercanos y permitir que el cliente verifique tu proximidad durante tu desplazamiento.
+
+Artículo 5. Comunicaciones en Vivo (Agora y WebRTC SDKs)
+El uso de las herramientas de comunicación (cámara, micrófono, chat y llamadas/videollamadas en tiempo real vía Agora y WebRTC) exige del Técnico un estricto apego a la ética profesional, el respeto absoluto a la propiedad privada y la confidencialidad total sobre la información, intimidad o bienes a los que tenga acceso en los domicilios de los Clientes.
+
+Artículo 6. Prohibiciones y Restricciones Operativas
+Queda terminantemente prohibido:
+- Cobrar montos distintos al acordado o solicitar pagos adelantados sin debida justificación.
+- Utilizar los datos personales del cliente para fines ajenos a la prestación del servicio.
+- Contactar al cliente fuera de los canales oficiales con fines de acoso, hostigamiento o publicidad no solicitada.
+- Ofrecer servicios ilícitos o de carácter peligroso.
+
+Artículo 7. Portafolio, Membresía Semanal y VIP
+- Portafolio: Las fotos de trabajos deben ser de tu autoría exclusiva. Otorgas a Servify una licencia limitada para exhibirlas en tu perfil público.
+- Membresías Semanales y VIP: Servify ofrece de manera optativa planes de membresía con renovación semanal o categoría VIP para potenciar la visibilidad del perfil, destacar en los listados de búsqueda y acceder a beneficios preferenciales de asignación.
+- Condiciones de los Planes: Las tarifas aplicables, los métodos de pago autorizados, la vigencia exacta de cada ciclo semanal y las políticas de cancelación o renovación de estos planes se notificarán de forma transparente al técnico antes de confirmar su contratación. La falta de pago o vencimiento del período contratado retornará automáticamente el perfil a su visibilidad estándar sin derecho a reembolso de días no transcurridos.</pre>
+                    </details>
+                    <details class="legal-document">
+                        <summary>Políticas de privacidad y marco legal</summary>
+                        <pre class="legal-text">POLITICAS DE PRIVACIDAD Y MARCO LEGAL - SERVIFY
+
+1. Responsable y Principio de Minimización
+El tratamiento de datos es gestionado por Servify conforme a la Ley para la Protección de Datos Personales de El Salvador. Solo se recopilan los datos estrictamente necesarios para el funcionamiento de la app:
+- Datos básicos (Nombre, correo, teléfono): Usados para identificar la cuenta y coordinar servicios. El correo y teléfono cuentan con restricciones estrictas de visibilidad pública.
+- Contraseñas: Guardadas de forma cifrada irreversible (hash con bcrypt).
+- Ubicación GPS: Requerida mediante permisos de Android solo al usar la app para calcular distancias y mostrar cercanía; la contraparte nunca ve un rastreo en tiempo real continuo.
+- Multimedia y Registros: Fotos de solicitudes/portafolio, mensajes y metadatos de llamadas almacenados bajo cifrado y estrictos controles de acceso.
+No se solicitan datos sensibles especiales (origen étnico, salud, creencias, vida sexual, datos biométricos). Se pide a los usuarios no incluirlos en mensajes, descripciones o fotos.
+
+2. Seguridad Técnica y Proveedores (Terceros)
+Medidas técnicas aplicadas en la plataforma:
+- Contraseñas almacenadas con cifrado irreversible (hash con bcrypt).
+- Sesiones mediante tokens firmados (JWT) con vencimiento.
+- Comunicación entre la app y el servidor, y entre el servidor y la base de datos, mediante conexiones cifradas.
+- Control de acceso en el servidor: cada usuario solo puede ver sus propias conversaciones, solicitudes y postulaciones; el servidor verifica la pertenencia en cada operación y nunca confía en el identificador enviado por la app.
+- Llamadas protegidas con tokens temporales generados por el servidor; el certificado de acceso no se almacena en la app.
+- Claves y credenciales guardadas como variables de entorno, fuera del código fuente.
+- Imágenes alojadas en un servicio especializado; en la base de datos solo se guarda la URL.
+
+3. Confidencialidad entre usuarios.
+3.1 Lo que cada usuario ve de otro se limita a lo necesario: el técnico ve el nombre del cliente, su calificación, la descripción y fotos de la solicitud y su distancia; el cliente ve el perfil profesional del técnico. El correo y la contraseña nunca se muestran a la contraparte.
+3.2 Los usuarios se comprometen a no divulgar, copiar ni usar con otros fines los datos personales de la otra parte que conozcan por el servicio (por ejemplo, la dirección del cliente o los mensajes del chat).
+3.3 Las capturas de pantalla o grabaciones de datos de terceros para difundirlos pueden constituir infracciones legales.
+
+4. Derechos ARCO y Conservación
+- 4.1 Los usuarios conservan en todo momento sus Derechos ARCO (Acceso, Rectificación, Supresión y Oposición), los cuales pueden gestionar desde el soporte de la app (servify124@gmail.com).
+- 4.2 Al eliminar una cuenta, se borran los datos del perfil y sus archivos asociados, salvo restricciones exigidas por ley o procesos judiciales vigentes.
+
+5. Menores de edad
+5.1 Servify no está dirigida a menores de 18 años ni recopila a sabiendas sus datos. Si se detecta una cuenta de un menor, se eliminará.
+
+6. Cambios y contacto
+6.1 Esta Política puede actualizarse. Se avisará de los cambios relevantes dentro de la app. Contacto de privacidad: servify124@gmail.com.
+
+MARCO LEGAL Y RESPONSABILIDADES PENALES
+
+1. Responsabilidades penales y legales de los usuarios
+1.1 Cada usuario responde personalmente, civil y penalmente, por los actos que realice usando la plataforma. Entre otros, pueden constituir delito o infracción:
+- Estafa o fraude entre cliente y técnico (cobros falsos, trabajos no realizados, ofertas engañosas).
+- Amenazas, acoso o coacción por chat o llamada.
+- Suplantación de identidad o creación de perfiles falsos.
+- Acceso no autorizado a cuentas o sistemas, o uso indebido de datos de otros usuarios.
+- Daños o hurtos durante la prestación de un servicio en un domicilio.
+- Difusión de imágenes, audios o datos privados sin consentimiento.
+1.2 El técnico responde por los daños y por la falta de licencias exigidas para su oficio; el cliente, por la veracidad de lo que publica y por la seguridad del lugar.
+
+2. Responsabilidades del equipo de Servify
+2.1 Servify, como responsable del tratamiento, asume los siguientes deberes:
+- Tratar los datos de forma lícita, con una finalidad definida y solo los necesarios.
+- Adoptar medidas razonables de seguridad y mantener la confidencialidad.
+- Informar al usuario sobre qué datos se recogen y obtener su consentimiento (incluida la ubicación).
+- Atender los derechos de los titulares y notificar los incidentes de seguridad.
+- No usar los datos con fines distintos, no venderlos y no permitir su acceso indebido.
+- Cooperar con las autoridades ante requerimientos legales válidos, entregando solo lo solicitado.
+2.2 El incumplimiento puede dar lugar a sanciones administrativas (la ley prevé multas para las infracciones más graves), a responsabilidad civil por daños y, si hay dolo, a responsabilidad penal por los delitos informáticos aplicables.
+2.3 El personal con acceso a datos (administradores, desarrolladores) responde individualmente por el uso indebido de la información.
+
+3. Reportes y denuncias
+3.1 Los usuarios podrán reportar conductas indebidas a servify124@gmail.com. Servify podrá suspender la cuenta de manera preventiva y conservar la evidencia necesaria para ponerla a disposición de las autoridades.
+3.2 Servify no sustituye a la Policía Nacional Civil, la Fiscalía General de la República ni a los tribunales; las víctimas pueden acudir directamente a ellos.</pre>
+                    </details>
+                </div>
+            </div>
+        </section>
+
         <section class="final-cta">
             <div class="container final-cta-inner" data-reveal>
                 <div><p class="eyebrow">Hazlo más fácil</p><h2>Lo que necesitas.<br><span>Más cerca.</span></h2></div>
                 <div class="final-cta-actions">
-                    <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Descargar Servify <span aria-hidden="true">↗</span><small class="link-status"></small></a>
                     <button class="button button-quiet" type="button" data-auth-open="login">Iniciar sesión</button>
                     <button class="button button-quiet" type="button" data-auth-open="register">Crear cuenta</button>
                 </div>
@@ -279,17 +662,15 @@
             <a class="brand brand-footer" href="/" aria-label="Servify, inicio"><span class="brand-symbol" aria-hidden="true">S</span><span>servify<span class="brand-period">.</span></span></a>
             <p>Conectamos personas con profesionales locales.</p>
             <div class="footer-links">
-                <a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><button type="button" data-auth-open="login">Mi cuenta</button>
+                <a href="#como-funciona">Cómo funciona</a><a href="#sobre-nosotros">Sobre Servify</a><a href="#portafolio">Servicios</a><a href="#planes">Planes</a><a href="#resenas">Reseñas</a><button type="button" data-auth-open="login">Mi cuenta</button>
                 <a href="/login">Acceso admin</a><a href="/login">Acceso al Dashboard BI</a>
                 <a data-campaign-link="instagram" href="#" aria-disabled="true">Instagram</a><a data-campaign-link="tiktok" href="#" aria-disabled="true">TikTok</a>
+                <a href="#terminos">Términos y condiciones</a><button type="button" data-terms-open aria-haspopup="dialog">Política de privacidad</button>
             </div>
         </div>
         <div class="container footer-bottom"><span>© <span id="currentYear"></span> Servify. Todos los derechos reservados.</span><span class="health-status" id="healthStatus" role="status" aria-live="polite"><i aria-hidden="true"></i> Conectando servicios…</span></div>
     </footer>
 
-    <a class="floating-download" data-campaign-link="playStore" href="#" aria-label="Descargar la aplicación Servify" aria-disabled="true">
-        <span aria-hidden="true">↓</span><span class="floating-download-text">Descargar app</span><small class="link-status"></small>
-    </a>
     </div>
 
     <main class="portal-view" id="vista-usuario" aria-labelledby="portalWelcome" hidden>
@@ -395,11 +776,22 @@
             <span class="prompt-icon" aria-hidden="true">↗</span>
             <p class="eyebrow eyebrow-dark">Continúa en tu móvil</p>
             <h2 id="appPromptTitle">Esta acción se hace en la app Servify.</h2>
-            <p id="appPromptCopy">Descarga Servify para solicitar servicios, conversar y gestionar tu actividad de forma segura.</p>
+            <p id="appPromptCopy">Encuentra las opciones para descargar Servify en el inicio o en la sección de campaña.</p>
             <div class="prompt-actions">
-                <a class="button button-primary" data-campaign-link="playStore" href="#" aria-disabled="true">Descargar en Google Play <small class="link-status"></small></a>
-                <a class="button button-outline" data-campaign-link="apk" href="/servify.apk" download="servify.apk">Descargar APK <small class="link-status"></small></a>
+                <a class="button button-primary" href="#campana">Ver opciones de descarga <span aria-hidden="true">↓</span></a>
             </div>
+        </section>
+    </div>
+
+    <div class="modal-backdrop terms-backdrop" id="termsModal" hidden>
+        <section class="terms-dialog" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle" aria-describedby="termsModalDescription">
+            <button class="modal-close" id="closeTermsModal" type="button" aria-label="Cerrar documentos">×</button>
+            <div class="terms-dialog-heading">
+                <p class="eyebrow eyebrow-dark">Documentos de Servify</p>
+                <h2 id="termsModalTitle">Términos y privacidad</h2>
+                <p id="termsModalDescription">Lectura completa de los términos y las políticas de la plataforma.</p>
+            </div>
+            <div class="terms-modal-content" id="termsModalContent"></div>
         </section>
     </div>
 </body>

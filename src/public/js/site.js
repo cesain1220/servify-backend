@@ -5,10 +5,12 @@ const accountMessage = document.getElementById('accountMessage');
 const registrationMessage = document.getElementById('registrationMessage');
 const accountDataMessage = document.getElementById('accountDataMessage');
 const appPrompt = document.getElementById('appPrompt');
+const termsModal = document.getElementById('termsModal');
 const authModal = document.getElementById('authModal');
 const landingView = document.getElementById('vista-landing');
 const userView = document.getElementById('vista-usuario');
 let promptReturnFocus = null;
+let termsReturnFocus = null;
 let authReturnFocus = null;
 let registrationCategoriesPromise = null;
 const sessionTokenKey = 'servify_site_token';
@@ -199,11 +201,132 @@ function setupScrollReveal() {
     });
 }
 
+function setupPortfolioFilters() {
+    const filters = [...document.querySelectorAll('[data-portfolio-filter]')];
+    const cards = [...document.querySelectorAll('[data-portfolio-category]')];
+    const status = document.getElementById('portfolioStatus');
+    if (!filters.length || !cards.length) return;
+
+    filters.forEach((filter) => {
+        filter.addEventListener('click', () => {
+            const category = filter.dataset.portfolioFilter;
+            filters.forEach((item) => {
+                const active = item === filter;
+                item.classList.toggle('is-active', active);
+                item.setAttribute('aria-pressed', String(active));
+            });
+
+            let visibleCount = 0;
+            cards.forEach((card) => {
+                card.hidden = category !== 'all' && card.dataset.portfolioCategory !== category;
+                if (!card.hidden) visibleCount += 1;
+            });
+            if (status) status.textContent = `Mostrando ${visibleCount} ejemplos ilustrativos`;
+        });
+    });
+}
+
+function setupPlanTabs() {
+    const tabs = [...document.querySelectorAll('[data-plan-tab]')];
+    if (!tabs.length) return;
+
+    const activate = (activeTab, moveFocus = false) => {
+        tabs.forEach((tab) => {
+            const active = tab === activeTab;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            const panel = document.getElementById(tab.getAttribute('aria-controls'));
+            if (panel) panel.hidden = !active;
+        });
+        if (moveFocus) activeTab.focus();
+    };
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activate(tab));
+        tab.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const nextIndex = event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                    ? tabs.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+            activate(tabs[nextIndex], true);
+        });
+    });
+
+    activate(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0]);
+}
+
+function openTermsModal() {
+    const source = document.getElementById('legalDocuments');
+    const content = document.getElementById('termsModalContent');
+    if (source && content && !content.childElementCount) {
+        const documents = [...source.children].map((documentSection) => {
+            const copy = documentSection.cloneNode(true);
+            copy.open = true;
+            return copy;
+        });
+        content.replaceChildren(...documents);
+    }
+
+    termsReturnFocus = document.activeElement;
+    termsModal.hidden = false;
+    document.body.classList.add('modal-open');
+    document.getElementById('closeTermsModal').focus();
+}
+
+function closeTermsModal() {
+    termsModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    if (termsReturnFocus && typeof termsReturnFocus.focus === 'function') {
+        termsReturnFocus.focus();
+    }
+    termsReturnFocus = null;
+}
+
+function setupTermsModal() {
+    document.querySelectorAll('[data-terms-open]').forEach((button) => {
+        button.addEventListener('click', openTermsModal);
+    });
+    document.getElementById('closeTermsModal').addEventListener('click', closeTermsModal);
+    termsModal.addEventListener('click', (event) => {
+        if (event.target === termsModal) closeTermsModal();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (termsModal.hidden) return;
+        if (event.key === 'Escape') {
+            closeTermsModal();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusable = [...termsModal.querySelectorAll(
+            'button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])'
+        )].filter((element) => element.getClientRects().length > 0);
+        if (!focusable.length) {
+            event.preventDefault();
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !termsModal.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !termsModal.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+}
+
 function openAppPrompt(action) {
     const copy = document.getElementById('appPromptCopy');
     copy.textContent = action
-        ? `${action} está disponible en la aplicación móvil de Servify. Descárgala para continuar de forma segura.`
-        : 'Descarga Servify para solicitar servicios, conversar y gestionar tu actividad de forma segura.';
+        ? `${action} está disponible en la aplicación móvil de Servify. Consulta las opciones de descarga en la sección de campaña.`
+        : 'Consulta las opciones para descargar Servify en el inicio o en la sección de campaña.';
     promptReturnFocus = document.activeElement;
     appPrompt.hidden = false;
     document.body.classList.add('modal-open');
@@ -225,6 +348,9 @@ function setupAppPrompts() {
         if (button) openAppPrompt(button.dataset.mobileAction);
     });
     document.getElementById('closeAppPrompt').addEventListener('click', closeAppPrompt);
+    appPrompt.querySelectorAll('a[href="#campana"]').forEach((link) => {
+        link.addEventListener('click', closeAppPrompt);
+    });
     appPrompt.addEventListener('click', (event) => {
         if (event.target === appPrompt) closeAppPrompt();
     });
@@ -904,8 +1030,11 @@ setupCampaignLinks();
 setupCampaignVideo();
 setupNavigation();
 setupThemeToggle();
+setupPortfolioFilters();
+setupPlanTabs();
 setupAuthModal();
 setupAppPrompts();
+setupTermsModal();
 setupScrollReveal();
 document.getElementById('registerRole').addEventListener('change', updateRegistrationRole);
 document.getElementById('retryRegistrationCategories').addEventListener('click', loadRegistrationCategories);
